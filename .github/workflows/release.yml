@@ -119,3 +119,13 @@ jobs:
           else
             gh release create "$TAG" $prerelease --title "$TITLE" --notes-file notes.md
           fi
+
+      - name: Attach the HACS ZIP to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          # HACS (zip_release) installs this asset; its download count is the
+          # number shown in the HACS "Downloads" column.
+          (cd custom_components/fritzbox_phone && zip -r -q "$GITHUB_WORKSPACE/fritzbox_phone.zip" . -x "*__pycache__*" "*.pyc")
+          gh release upload "$TAG" "fritzbox_phone.zip" --clobber
