@@ -118,6 +118,46 @@ async def test_turn_on_for_switches_off_again(hass: HomeAssistant) -> None:
     assert "turn_off_at" not in hass.states.get(switch).attributes
 
 
+async def test_a_timer_that_cannot_switch_off_tries_again(hass: HomeAssistant) -> None:
+    """The box not answering at expiry must not leave the rule on for good."""
+    box = FakeBox(deflections=[_deflection(0, False)])
+    entry = await setup_integration(hass, box)
+    switch = entity_id(hass, entry, "deflection_0_enabled", "switch")
+    await hass.services.async_call(
+        "fritzbox_phone", "turn_on_for", {"entity_id": switch, "minutes": 30}, blocking=True
+    )
+
+    client = get_coordinator(hass, entry).client
+    working = client.set_deflection_enable
+
+    def unreachable(deflection_id: int, enable: bool) -> None:
+        raise OSError("box is rebooting")
+
+    client.set_deflection_enable = unreachable
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
+    await hass.async_block_till_done()
+    # Still scheduled: the expiry was kept.
+    assert "turn_off_at" in hass.states.get(switch).attributes
+
+    client.set_deflection_enable = working
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=33))
+    await hass.async_block_till_done()
+    assert box.calls_log[-1] == ("set_deflection_enable", 0, False)
+    assert "turn_off_at" not in hass.states.get(switch).attributes
+
+
+async def test_timers_of_two_entries_share_one_store(hass: HomeAssistant) -> None:
+    from custom_components.fritzbox_phone.switch import async_get_timer_store
+
+    store = await async_get_timer_store(hass)
+    assert await async_get_timer_store(hass) is store
+    store.set("a_deflection_0_enabled", dt_util.utcnow())
+    store.set("b_deflection_0_enabled", dt_util.utcnow())
+    store.forget_entry("a")
+    assert store.get("a_deflection_0_enabled") is None
+    assert store.get("b_deflection_0_enabled") is not None
+
+
 async def test_switching_off_by_hand_cancels_the_timer(hass: HomeAssistant) -> None:
     box = FakeBox(deflections=[_deflection(0, False)])
     entry = await setup_integration(hass, box)

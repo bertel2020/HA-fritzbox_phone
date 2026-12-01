@@ -1,6 +1,7 @@
 """The shipped blueprints load and do what they say."""
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 import shutil
 
@@ -206,3 +207,33 @@ async def test_tam_message_blueprint(hass: HomeAssistant, installed) -> None:
     await hass.async_block_till_done()
 
     assert [event.data["text"] for event in seen] == ["Anna (Berlin) 0:42 AB"]
+
+
+async def test_ringing_blueprint_waits_for_the_spam_verdict(hass: HomeAssistant, installed) -> None:
+    """The first ringing event never carries the verdict: ignore_spam waits for the follow-up."""
+    await _automation(hass, "notify_ringing", {
+        "action_on_ring": [{"event": "test_ring", "event_data": {"text": "{{ caller }}"}}],
+        "ignore_spam": True,
+    })
+    seen = async_capture_events(hass, "test_ring")
+
+    # An unknown number the lookup then flags as spam: no action.
+    # (No block_till_done between the two: the run waits for the follow-up.)
+    hass.bus.async_fire("fritzbox_phone_call", {"call_state": "ringing", "number": "0900"})
+    await asyncio.sleep(0.05)
+    hass.bus.async_fire(
+        "fritzbox_phone_call",
+        {"call_state": "ringing", "number": "0900", "enriched": True, "is_spam": True},
+    )
+    await hass.async_block_till_done()
+    assert seen == []
+
+    # An unknown number the lookup names and clears: the action runs, with the name.
+    hass.bus.async_fire("fritzbox_phone_call", {"call_state": "ringing", "number": "0711"})
+    await asyncio.sleep(0.05)
+    hass.bus.async_fire(
+        "fritzbox_phone_call",
+        {"call_state": "ringing", "number": "0711", "enriched": True, "reverse_name": "Pizza"},
+    )
+    await hass.async_block_till_done()
+    assert [event.data["text"] for event in seen] == ["Pizza"]

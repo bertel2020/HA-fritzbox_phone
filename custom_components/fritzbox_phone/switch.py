@@ -1,12 +1,15 @@
 """Switch platform for the FRITZ!Box phone integration (answering machine, call forwarding)."""
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta
+import logging
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.storage import Store
@@ -19,6 +22,8 @@ from .runtime import FritzBoxPhoneConfigEntry
 from .entity import FritzBoxPhoneEntity
 
 
+_LOGGER = logging.getLogger(__name__)
+
 # Switching an answering machine is a write to the box: one at a time.
 PARALLEL_UPDATES = 1
 
@@ -27,8 +32,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: FritzBoxPhoneConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data.coordinator
-    timers = TimedSwitchStore(hass)
-    await timers.async_load()
+    timers = await async_get_timer_store(hass)
     known: set[int] = set()
     known_deflections: set[int] = set()
     known_alarms: set[int] = set()
@@ -69,9 +73,23 @@ class TimedSwitchStore:
     def __init__(self, hass: HomeAssistant) -> None:
         self._store: Store[dict[str, str]] = Store(hass, 1, f"{DOMAIN}_timed_switches")
         self._expiry: dict[str, str] = {}
+        self._load_lock = asyncio.Lock()
+        self._loaded = False
 
     async def async_load(self) -> None:
-        self._expiry = await self._store.async_load() or {}
+        async with self._load_lock:
+            if not self._loaded:
+                self._expiry = await self._store.async_load() or {}
+                self._loaded = True
+
+    def forget_entry(self, entry_id: str) -> None:
+        """Drop the timers of a removed config entry (unique ids start with its id)."""
+        prefix = f"{entry_id}_"
+        stale = [key for key in self._expiry if key.startswith(prefix)]
+        for key in stale:
+            del self._expiry[key]
+        if stale:
+            self._store.async_delay_save(lambda: dict(self._expiry), 1)
 
     def get(self, unique_id: str) -> datetime | None:
         raw = self._expiry.get(unique_id)
@@ -84,6 +102,28 @@ class TimedSwitchStore:
         else:
             self._expiry[unique_id] = expiry.isoformat()
         self._store.async_delay_save(lambda: dict(self._expiry), 1)
+
+
+_TIMER_STORE_KEY = f"{DOMAIN}_timed_switch_store"
+
+
+async def async_get_timer_store(hass: HomeAssistant) -> TimedSwitchStore:
+    """The one store all config entries share: it is a single file on disk, so
+    one copy in memory per entry would overwrite the timers of the others."""
+    store = hass.data.get(_TIMER_STORE_KEY)
+    if store is None:
+        store = hass.data[_TIMER_STORE_KEY] = TimedSwitchStore(hass)
+    await store.async_load()
+    return store
+
+
+async def async_forget_entry_timers(hass: HomeAssistant, entry_id: str) -> None:
+    """Drop the timers of a removed config entry."""
+    (await async_get_timer_store(hass)).forget_entry(entry_id)
+
+
+# How long to wait before trying again when the box did not answer at expiry.
+TIMER_RETRY = timedelta(minutes=1)
 
 
 class TimedSwitchMixin:
@@ -121,8 +161,22 @@ class TimedSwitchMixin:
 
     async def _async_timer_ran_out(self, _now: datetime) -> None:
         self._unsub_timer = None
+        try:
+            await self._async_set_enable(False)
+        except HomeAssistantError as err:
+            # The box did not answer (rebooting, unreachable): the expiry
+            # stays stored and the switch-off is tried again, instead of the
+            # switch staying on for good.
+            _LOGGER.warning(
+                "%s konnte nicht planmäßig ausgeschaltet werden, neuer Versuch in %s: %s",
+                self.entity_id,
+                TIMER_RETRY,
+                err,
+            )
+            self._arm_timer(dt_util.utcnow() + TIMER_RETRY)
+            return
         self._timers.set(self.unique_id, None)
-        await self._async_set_enable(False)
+        self.async_write_ha_state()
 
     async def async_turn_on_for(self, minutes: int) -> None:
         await self.async_turn_on()

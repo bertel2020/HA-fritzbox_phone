@@ -36,6 +36,7 @@ from .const import (
 from .coordinator import FritzBoxPhoneCoordinator
 from .history import CallHistory
 from .services import async_setup_services
+from .switch import async_forget_entry_timers
 from .runtime import FritzBoxPhoneConfigEntry, FritzBoxPhoneRuntimeData
 from .views import FritzBoxRecordingView
 from .websocket import async_setup_websocket
@@ -178,3 +179,4 @@ async def async_remove_entry(hass: HomeAssistant, entry: FritzBoxPhoneConfigEntr
     """Delete what the entry kept on disk: the call history and the lookup cache."""
     await CallHistory.async_delete(hass, entry.entry_id)
     await FritzBoxPhoneCoordinator.async_delete_lookups(hass, entry.entry_id)
+    await async_forget_entry_timers(hass, entry.entry_id)

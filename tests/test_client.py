@@ -4,7 +4,7 @@ from __future__ import annotations
 import threading
 from xml.etree import ElementTree as ET
 
-from fritzconnection.core.exceptions import FritzActionError, FritzSecurityError
+from fritzconnection.core.exceptions import FritzActionError, FritzArrayIndexError, FritzSecurityError
 import pytest
 import requests
 
@@ -160,7 +160,7 @@ def test_add_number_to_contact_keeps_everything_and_writes_the_entry_with_its_id
 def test_a_new_id_with_the_old_one_gone_means_the_box_replaced_the_entry() -> None:
     client, box = _client(
         {
-            "GetPhonebookEntryUID": [{"NewPhonebookEntryData": ENTRY}, FritzActionError("713")],
+            "GetPhonebookEntryUID": [{"NewPhonebookEntryData": ENTRY}, FritzArrayIndexError("713")],
             "SetPhonebookEntryUID": {"NewPhonebookEntryUniqueID": "99"},
         }
     )

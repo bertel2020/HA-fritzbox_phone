@@ -126,3 +126,23 @@ async def test_an_outage_makes_every_entity_unavailable_and_is_logged_once(
     await hass.async_block_till_done()
     assert unavailable() == []
     assert caplog.text.count("data recovered") == 1
+
+
+async def test_the_event_loop_never_asks_the_box_for_the_area_code(hass: HomeAssistant) -> None:
+    """A call arriving before the first poll must not block on a TR-064 request."""
+    box = FakeBox()
+    box.own_area_code = "07527"
+    entry = await setup_integration(hass, box)
+    coordinator = get_coordinator(hass, entry)
+    assert coordinator._get_own_area_code() == "07527"  # loaded by the poll
+
+    coordinator._own_area_code = None
+    coordinator._own_area_code_fetched = False
+
+    def forbidden():
+        raise AssertionError("blocking call in the event loop")
+
+    coordinator.client.get_own_area_code = forbidden
+    # Both would raise if they asked the box.
+    coordinator.normalize_number("12345")
+    coordinator.get_area_name("12345")

@@ -24,6 +24,8 @@ import requests
 from fritzconnection import FritzConnection
 from fritzconnection.core.exceptions import (
     FritzActionError,
+    FritzArrayIndexError,
+    FritzLookUpError,
     FritzConnectionException,
     FritzSecurityError,
     FritzServiceError,
@@ -65,6 +67,9 @@ class RecordingTooLarge(ValueError):
 _SECRET_FIELD = re.compile(r"password|username|clientid|secret|token", re.IGNORECASE)
 
 UNSUPPORTED_ERRORS = (FritzServiceError, FritzActionError, FritzSecurityError)
+# The box answers 713 (no such array index) and 714 (no such entry) with these;
+# neither is a FritzActionError.
+NO_SUCH_ENTRY_ERRORS = (FritzArrayIndexError, FritzLookUpError)
 # A phone group that cannot be read must not take the other groups down.
 GROUP_ERRORS = (FritzConnectionException,) + (requests.RequestException, OSError, ValueError)
 
@@ -578,7 +583,7 @@ class FritzBoxPhoneClient:
                 NewPhonebookID=phonebook_id,
                 NewPhonebookEntryUniqueID=contact_id,
             )
-        except FritzActionError:  # 713: no such entry
+        except (FritzActionError, *NO_SUCH_ENTRY_ERRORS):  # 713/714: no such entry
             return False
         return bool(info.get("NewPhonebookEntryData"))
 
@@ -777,8 +782,8 @@ class FritzBoxPhoneClient:
                 break
             try:
                 info = self._call(VOIP_SERVICE, "X_AVM-DE_GetVoIPAccount", NewVoIPAccountIndex=index)
-            except UNSUPPORTED_ERRORS:
-                continue  # indices can have gaps
+            except (*UNSUPPORTED_ERRORS, *NO_SUCH_ENTRY_ERRORS):
+                continue  # indices can have gaps (713)
             lines.append(
                 VoipLine(
                     index=index,

@@ -5,7 +5,7 @@ import threading
 from xml.etree import ElementTree as ET
 
 import pytest
-from fritzconnection.core.exceptions import FritzActionError
+from fritzconnection.core.exceptions import FritzArrayIndexError
 
 from custom_components.fritzbox_phone.api import (
     VoipLine,
@@ -132,7 +132,7 @@ def test_voip_lines_read_number_and_status() -> None:
             return {"NewExistingVoIPNumbers": 2}
         index = arguments["NewVoIPAccountIndex"]
         if index == 1:  # a gap in the account indices
-            raise FritzActionError("713")
+            raise FritzArrayIndexError("713")
         return {
             "NewVoIPNumber": f"030 {index}",
             "NewVoIPPassword": "secret",
@@ -157,7 +157,7 @@ def _phone_box(box, restore_fails: bool = False) -> None:
             index = arguments["NewIndex"]
             names = {0: "Fon 1", 1: "DECT Kueche"}
             if index not in names:
-                raise FritzActionError("713")
+                raise FritzArrayIndexError("713")
             return {"NewX_AVM-DE_PhoneName": names[index]}
         if action == "X_AVM-DE_DialGetConfig":
             return {"NewX_AVM-DE_PhoneName": config["phone"]}

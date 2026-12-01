@@ -218,14 +218,18 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
             number, self._region_code(), self._country_prefix(), self._get_own_area_code()
         )
 
-    def _get_own_area_code(self) -> str | None:
-        """The box's own configured area code, fetched once and cached
-        (see FritzBoxPhoneClient.get_own_area_code - this never changes
-        without a manual reconfiguration of the box, so no point asking
-        again every poll cycle)."""
+    def _load_own_area_code(self) -> None:
+        """Fetch the box's own area code once (see
+        FritzBoxPhoneClient.get_own_area_code - this never changes without a
+        manual reconfiguration of the box, so no point asking again every
+        poll cycle). Blocking: only for the executor (the poll)."""
         if not self._own_area_code_fetched:
             self._own_area_code = self.client.get_own_area_code()
             self._own_area_code_fetched = True
+
+    def _get_own_area_code(self) -> str | None:
+        """The cached area code; never talks to the box, so it is safe in the
+        event loop. None until the first poll has loaded it."""
         return self._own_area_code
 
     def _build_phoneblock_client(self) -> PhoneBlockClient | None:
@@ -497,6 +501,7 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
     def _update(self) -> FritzBoxPhoneData:
         days = self.entry.options.get(CONF_CALL_LIST_DAYS, DEFAULT_CALL_LIST_DAYS)
         max_entries = self.entry.options.get(CONF_CALL_LIST_MAX, DEFAULT_CALL_LIST_MAX)
+        self._load_own_area_code()
         calls = self.client.get_call_list(days=days, max_entries=max_entries)
         tams = self.client.get_tams()
         phonebooks = self._get_phonebooks()
