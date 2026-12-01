@@ -79,6 +79,7 @@ from .const import (
     PHONEBOOK_REFRESH_INTERVAL,
 )
 from .phoneblock import PhoneBlockClient, PhoneBlockInfo
+from .views import key_digest
 from .tellows import TellowsClient, TellowsInfo
 
 _LOGGER = logging.getLogger(__name__)
@@ -902,6 +903,7 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
         tam_index: int,
         message_index: int,
         message_key: str | None,
+        key_is_digest: bool = False,
     ) -> TamMessage:
         """The message a caller means, checked against a fresh message list.
 
@@ -911,8 +913,13 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
         message is verified, or found under its new index when it is the
         only one with that key; anything else is refused instead of
         touching a message nobody asked for. Without a key the index is
-        taken as given. Blocking.
+        taken as given. `key_is_digest`: the key is the digest a recording URL
+        carries (views.key_digest). Blocking.
         """
+        def key_of(message: TamMessage) -> str:
+            key = self.message_key(message)
+            return key_digest(key) if key_is_digest else key
+
         messages = self.client.get_tam_messages(tam_index)
         at_index = next((m for m in messages if m.index == message_index), None)
         if message_key is None:
@@ -922,9 +929,9 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
                     "wurde nicht gefunden"
                 )
             return at_index
-        if at_index is not None and self.message_key(at_index) == message_key:
+        if at_index is not None and key_of(at_index) == message_key:
             return at_index
-        matches = [m for m in messages if self.message_key(m) == message_key]
+        matches = [m for m in messages if key_of(m) == message_key]
         if len(matches) == 1:
             return matches[0]
         raise ValueError(
@@ -947,7 +954,11 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
         self.client.delete_message(tam_index, message.index)
 
     def fetch_recording(
-        self, tam_index: int, message_index: int, message_key: str | None = None
+        self,
+        tam_index: int,
+        message_index: int,
+        message_key: str | None = None,
+        key_is_digest: bool = False,
     ) -> bytes:
         """The audio of one answering machine message. Blocking.
 
@@ -956,7 +967,7 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
         expire well within the polling interval, so a URL that was valid at
         the last poll may already 404 by the time somebody presses play.
         """
-        message = self.resolve_message(tam_index, message_index, message_key)
+        message = self.resolve_message(tam_index, message_index, message_key, key_is_digest)
         if not message.download_url:
             raise ValueError(
                 f"Nachricht {message_index} auf Anrufbeantworter {tam_index} "

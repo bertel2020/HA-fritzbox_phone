@@ -9,9 +9,11 @@ The box's own session id never leaves the integration.
 """
 from __future__ import annotations
 
+from hashlib import sha256
 from http import HTTPStatus
 import logging
 from urllib.parse import urlencode
+from xml.etree import ElementTree as ET
 
 from aiohttp import web
 from fritzconnection.core.exceptions import FritzConnectionException
@@ -27,6 +29,15 @@ from .const import DOMAIN, RECORDING_URL_TEMPLATE, RECORDING_URL_PATTERN
 _LOGGER = logging.getLogger(__name__)
 
 
+def key_digest(message_key: str) -> str:
+    """What a recording URL carries instead of the message key.
+
+    The key is date and caller number; a URL is passed on to media players
+    and ends up in their logs, so only a digest of it goes in.
+    """
+    return sha256(message_key.encode()).hexdigest()[:16]
+
+
 def recording_path(
     entry_id: str, tam_index: int, message_index: int, message_key: str | None = None
 ) -> str:
@@ -39,7 +50,7 @@ def recording_path(
         entry_id=entry_id, tam_index=tam_index, message_index=message_index
     )
     if message_key is not None:
-        path += "?" + urlencode({"key": message_key})
+        path += "?" + urlencode({"key": key_digest(message_key)})
     return path
 
 
@@ -81,12 +92,18 @@ class FritzBoxRecordingView(HomeAssistantView):
                     int(tam_index),
                     int(message_index),
                     request.query.get("key"),
+                    True,
                 )
         except RecordingTooLarge:
             return web.Response(status=HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
         except ValueError:
             return web.Response(status=HTTPStatus.NOT_FOUND)
-        except (FritzConnectionException, requests.RequestException, OSError) as err:
+        except (
+            FritzConnectionException,
+            requests.RequestException,
+            ET.ParseError,  # the message list came back as HTML (session expired)
+            OSError,
+        ) as err:
             _LOGGER.debug("Aufnahme konnte nicht geladen werden: %s", redact(err))
             return web.Response(status=HTTPStatus.BAD_GATEWAY)
 

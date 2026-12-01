@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.fritzbox_phone.const import DOMAIN
+from custom_components.fritzbox_phone.views import key_digest
 
 from .common import (
     FakeBox,
@@ -50,10 +51,12 @@ async def test_calls_are_linked_to_their_message(hass: HomeAssistant) -> None:
 
     message = hass.states.get(entity_id(hass, entry, "tam_0")).attributes["messages"][0]
     assert message["key"] == "01.01.26 10:03|030123456"
+    digest = key_digest("01.01.26 10:03|030123456")
     assert message["recording_path"] == (
-        f"/api/fritzbox_phone/recording/{entry.entry_id}/0/3"
-        "?key=01.01.26+10%3A03%7C030123456"
+        f"/api/fritzbox_phone/recording/{entry.entry_id}/0/3?key={digest}"
     )
+    # Neither date nor caller number travel in the URL.
+    assert "030123456" not in message["recording_path"]
 
 
 async def test_recording_requires_authentication(hass: HomeAssistant, hass_client_no_auth) -> None:
@@ -178,8 +181,8 @@ async def test_recording_of_a_changed_message_is_404(
     entry = await setup_integration(hass, _box())
     client = await hass_client()
     path = f"/api/fritzbox_phone/recording/{entry.entry_id}/0/3"
-    assert (await client.get(path, params={"key": "01.01.26 10:03|030123456"})).status == 200
-    assert (await client.get(path, params={"key": "01.01.26 10:09|030000"})).status == 404
+    assert (await client.get(path, params={"key": key_digest("01.01.26 10:03|030123456")})).status == 200
+    assert (await client.get(path, params={"key": key_digest("01.01.26 10:09|030000")})).status == 404
 
 
 async def test_sensors_tell_the_card_about_the_privacy_mode(hass: HomeAssistant) -> None:
@@ -191,3 +194,18 @@ async def test_sensors_tell_the_card_about_the_privacy_mode(hass: HomeAssistant)
             assert state.attributes["privacy_mode"] is expected
         await hass.config_entries.async_remove(entry.entry_id)
         await hass.async_block_till_done()
+
+
+async def test_an_unreadable_message_list_is_a_bad_gateway(hass: HomeAssistant, hass_client) -> None:
+    """A session that expired makes the box answer HTML: 502, not a 500."""
+    from unittest.mock import patch
+    from xml.etree import ElementTree as ET
+
+    entry = await setup_integration(hass, _box())
+    client = await hass_client()
+    with patch(
+        "custom_components.fritzbox_phone.coordinator.FritzBoxPhoneCoordinator.fetch_recording",
+        side_effect=ET.ParseError("syntax error"),
+    ):
+        response = await client.get(f"/api/fritzbox_phone/recording/{entry.entry_id}/0/3")
+    assert response.status == 502

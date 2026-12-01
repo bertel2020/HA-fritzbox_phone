@@ -187,6 +187,9 @@
     "update_contact": {
       "service": "mdi:account-edit"
     },
+    "turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
     "delete_contact": {
       "service": "mdi:account-remove"
     }

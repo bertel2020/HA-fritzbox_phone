@@ -525,9 +525,6 @@
     "no_internal_url": {
       "message": "No internal Home Assistant URL is set, so a speaker cannot fetch the recording. Set it under Settings > System > Network."
     },
-    "contact_unknown": {
-      "message": "The contact {contact} is not in that phonebook."
-    },
     "contact_exists": {
       "message": "{number} is already in the phonebook as {name}."
     },

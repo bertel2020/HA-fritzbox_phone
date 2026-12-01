@@ -27,6 +27,7 @@ from .common import (
     make_message,
     make_phonebook,
     make_tam,
+    get_coordinator,
     get_device,
     setup_integration,
 )
@@ -600,3 +601,24 @@ def test_probe_phones_leaves_out_credentials() -> None:
     assert "cid-77" not in repr(raw)  # nor inside the XML list
     assert raw["phone_ports"]["1"] == {"NewX_AVM-DE_PhoneName": "Fon"}
     assert "<Name>Fon</Name>" in raw["clients"]["NewX_AVM-DE_ClientList"]
+
+
+async def test_bad_data_from_the_box_is_a_service_error_not_a_traceback(hass: HomeAssistant) -> None:
+    from xml.etree import ElementTree as ET
+
+    from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+
+    from custom_components.fritzbox_phone.services import _async_run
+
+    coordinator = get_coordinator(hass, await _setup(hass, FakeBox()))
+
+    def malformed():
+        raise ET.ParseError("syntax error")
+
+    def invalid():
+        raise ValueError("kaputt")
+
+    with pytest.raises(HomeAssistantError):
+        await _async_run(hass, coordinator, malformed)
+    with pytest.raises(ServiceValidationError):
+        await _async_run(hass, coordinator, invalid)

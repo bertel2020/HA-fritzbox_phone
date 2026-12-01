@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import re
 from typing import Any
+from xml.etree import ElementTree as ET
 
 from fritzconnection.core.exceptions import FritzConnectionException
 import requests
@@ -120,7 +121,14 @@ async def _coordinators(hass: HomeAssistant, call: ServiceCall) -> list[FritzBox
 async def _async_run(hass: HomeAssistant, coordinator: FritzBoxPhoneCoordinator, func, *args):
     try:
         return await hass.async_add_executor_job(func, *args)
-    except (FritzConnectionException, requests.RequestException, OSError) as err:
+    except ValueError as err:  # a phone the dial help does not know, bad contact data
+        raise ServiceValidationError(str(err)) from err
+    except (
+        FritzConnectionException,
+        requests.RequestException,
+        ET.ParseError,  # the box answered with something else than XML
+        OSError,
+    ) as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN,
             translation_key="box_request_failed",
@@ -184,15 +192,12 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 translation_key="hidden_phone",
                 translation_placeholders={"phone": phone},
             )
-        try:
-            await _async_run(
-                hass,
-                coordinator,
-                coordinator.client.dial,
-                *((number, phone) if phone is not None else (number,)),
-            )
-        except ValueError as err:  # a phone the dial help does not know
-            raise ServiceValidationError(str(err)) from err
+        await _async_run(
+            hass,
+            coordinator,
+            coordinator.client.dial,
+            *((number, phone) if phone is not None else (number,)),
+        )
         if seconds is not None:
             # Like fritz.dial: cancel the call setup if nobody picked up in time.
             async def _hangup(_now, coordinator=coordinator) -> None:

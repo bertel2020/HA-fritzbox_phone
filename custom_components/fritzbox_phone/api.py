@@ -1190,10 +1190,13 @@ class FritzBoxPhoneClient:
         """Download a resource URL (e.g. a TAM recording) using the
         authenticated TR-064 session."""
         try:
+            # The lock covers the request only: reading the body can take
+            # minutes, and polling and every service call would wait behind it.
             with self._lock:
-                with self.fc.session.get(url, timeout=30, stream=True) as response:
-                    response.raise_for_status()
-                    return self._read_limited(response)
+                response = self.fc.session.get(url, timeout=30, stream=True)
+            with response:
+                response.raise_for_status()
+                return self._read_limited(response)
         except RecordingTooLarge:
             raise
         except requests.exceptions.HTTPError as err:
