@@ -134,6 +134,9 @@ async def test_state_is_published_before_lookups_finish(
     assert state.attributes["is_spam"] is True
     assert events[1].data["enriched"] is True
     assert events[1].data["reverse_name"] == "Teleshop"
+    # The follow-up can be matched to its call by a string that is no number.
+    assert events[0].data["call_ref"] == events[1].data["call_ref"] == f"{entry.entry_id}:7"
+    assert events[1].data["lookup_pending"] is False
     assert "Anrufer näher bestimmt" in _describe_call(events[1])["message"]
 
 

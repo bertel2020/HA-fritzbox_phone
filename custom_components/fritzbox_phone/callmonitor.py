@@ -532,6 +532,9 @@ class FritzCallMonitor:
             self._summaries[key] = attributes
         return ActiveCall(line.connection_id, CALLMONITOR_STATE_IDLE, attributes)
 
+    def _lookups_enabled(self) -> bool:
+        return self._coordinator.phoneblock is not None or self._coordinator.tellows is not None
+
     def _worth_online_lookup(self, call: ActiveCall) -> bool:
         return (
             call.attributes.get("type") == "incoming"
@@ -579,6 +582,17 @@ class FritzCallMonitor:
         """Recompute the entity state, fire the call event, tell the entities."""
         self._recompute()
         payload = self._event_payload(event_state, call.attributes, enriched)
+        # Always a string (an entry id and the box's connection id): unlike
+        # the number it cannot be read as a number by a template, so
+        # automations can match the follow-up (enriched) event to its call.
+        payload["call_ref"] = f"{self._coordinator.entry.entry_id}:{call.connection_id}"
+        # The lookup result is still to come as an enriched event.
+        payload["lookup_pending"] = (
+            not enriched
+            and event_state == CALLMONITOR_STATE_RINGING
+            and self._lookups_enabled()
+            and self._worth_online_lookup(call)
+        )
         self.hass.bus.async_fire(EVENT_CALL, payload, context=context)
         for listener in list(self._event_listeners):
             listener("updated" if enriched else _EVENT_TYPE.get(event_state, event_state), payload)

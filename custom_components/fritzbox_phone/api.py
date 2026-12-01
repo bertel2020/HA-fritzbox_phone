@@ -1218,7 +1218,7 @@ class FritzBoxPhoneClient:
         if declared.isdigit() and int(declared) > MAX_RECORDING_BYTES:
             raise too_large
         # The request timeout applies to each socket read, not to the whole
-        # transfer; a box trickling data would hold the client lock for good.
+        # transfer; a box trickling data would hold the connection for good.
         deadline = time.monotonic() + DOWNLOAD_DEADLINE
         body = bytearray()
         for chunk in response.iter_content(chunk_size=64 * 1024):

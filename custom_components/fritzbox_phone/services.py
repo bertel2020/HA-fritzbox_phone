@@ -121,11 +121,9 @@ async def _coordinators(hass: HomeAssistant, call: ServiceCall) -> list[FritzBox
 async def _async_run(hass: HomeAssistant, coordinator: FritzBoxPhoneCoordinator, func, *args):
     try:
         return await hass.async_add_executor_job(func, *args)
-    except ValueError as err:  # a phone the dial help does not know, bad contact data
-        raise ServiceValidationError(str(err)) from err
     except (
         FritzConnectionException,
-        requests.RequestException,
+        requests.RequestException,  # some of these are ValueErrors as well: ask first
         ET.ParseError,  # the box answered with something else than XML
         OSError,
     ) as err:
@@ -134,6 +132,8 @@ async def _async_run(hass: HomeAssistant, coordinator: FritzBoxPhoneCoordinator,
             translation_key="box_request_failed",
             translation_placeholders={"error": redact(err)},
         ) from err
+    except ValueError as err:  # a phone the dial help does not know, bad contact data
+        raise ServiceValidationError(redact(err)) from err
 
 
 async def async_setup_services(hass: HomeAssistant) -> None:

@@ -409,3 +409,24 @@ async def test_reconfigure_never_sends_the_password_and_keeps_it(hass: HomeAssis
         )
     assert result["reason"] == "reconfigure_successful"
     assert entry.data[CONF_PASSWORD] == USER_INPUT[CONF_PASSWORD]
+
+
+async def test_reconfigure_keeps_a_typed_password_after_a_failed_try(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="ABC123", data=USER_INPUT)
+    entry.add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    from fritzconnection.core.exceptions import FritzAuthorizationError
+
+    with patch(CLIENT, _client(connect_error=FritzAuthorizationError())):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_HOST: "192.168.178.9", CONF_USERNAME: "user", CONF_PASSWORD: "typed"},
+        )
+    assert result["errors"]
+    # The host is fixed; the empty password field must not bring back the old one.
+    with patch(CLIENT, _client()):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_HOST: "192.168.178.1", CONF_USERNAME: "user"}
+        )
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data[CONF_PASSWORD] == "typed"

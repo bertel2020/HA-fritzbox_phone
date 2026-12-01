@@ -146,6 +146,56 @@ async def test_a_timer_that_cannot_switch_off_tries_again(hass: HomeAssistant) -
     assert "turn_off_at" not in hass.states.get(switch).attributes
 
 
+async def test_a_timer_gives_up_when_the_box_says_the_entry_is_gone(hass: HomeAssistant) -> None:
+    from fritzconnection.core.exceptions import FritzArrayIndexError
+
+    box = FakeBox(deflections=[_deflection(0, False)])
+    entry = await setup_integration(hass, box)
+    switch = entity_id(hass, entry, "deflection_0_enabled", "switch")
+    await hass.services.async_call(
+        "fritzbox_phone", "turn_on_for", {"entity_id": switch, "minutes": 30}, blocking=True
+    )
+
+    def gone(deflection_id: int, enable: bool) -> None:
+        raise FritzArrayIndexError("713")
+
+    get_coordinator(hass, entry).client.set_deflection_enable = gone
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
+    await hass.async_block_till_done()
+    # Retrying cannot help: the timer is dropped instead of nagging every minute.
+    assert "turn_off_at" not in hass.states.get(switch).attributes
+
+
+async def test_a_failing_switch_off_leaves_a_newer_timer_alone(hass: HomeAssistant) -> None:
+    box = FakeBox(deflections=[_deflection(0, False)])
+    entry = await setup_integration(hass, box)
+    switch = entity_id(hass, entry, "deflection_0_enabled", "switch")
+    await hass.services.async_call(
+        "fritzbox_phone", "turn_on_for", {"entity_id": switch, "minutes": 30}, blocking=True
+    )
+    client = get_coordinator(hass, entry).client
+    working = client.set_deflection_enable
+
+    async def renewed_during_the_call() -> None:
+        # While the switch-off is in flight, the switch is turned on for longer.
+        client.set_deflection_enable = working
+        await hass.services.async_call(
+            "fritzbox_phone", "turn_on_for", {"entity_id": switch, "minutes": 90}, blocking=True
+        )
+
+    def failing(deflection_id: int, enable: bool) -> None:
+        hass.loop.call_soon_threadsafe(
+            lambda: hass.async_create_task(renewed_during_the_call())
+        )
+        raise OSError("box is rebooting")
+
+    client.set_deflection_enable = failing
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
+    await hass.async_block_till_done()
+    end = dt_util.parse_datetime(hass.states.get(switch).attributes["turn_off_at"])
+    assert end - dt_util.utcnow() > timedelta(minutes=60)  # the new timer, not a retry
+
+
 async def test_timers_of_two_entries_share_one_store(hass: HomeAssistant) -> None:
     from custom_components.fritzbox_phone.switch import async_get_timer_store
 

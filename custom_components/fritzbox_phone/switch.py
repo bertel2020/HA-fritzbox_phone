@@ -9,12 +9,13 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .api import NO_SUCH_ENTRY_ERRORS
 from .const import DOMAIN
 
 from .coordinator import FritzBoxPhoneCoordinator
@@ -124,6 +125,8 @@ async def async_forget_entry_timers(hass: HomeAssistant, entry_id: str) -> None:
 
 # How long to wait before trying again when the box did not answer at expiry.
 TIMER_RETRY = timedelta(minutes=1)
+# After this many failed tries (an hour) the timer gives up and is cleared.
+TIMER_MAX_RETRIES = 60
 
 
 class TimedSwitchMixin:
@@ -131,13 +134,22 @@ class TimedSwitchMixin:
 
     _timers: TimedSwitchStore
     _unsub_timer: CALLBACK_TYPE | None = None
+    _timer_attempts = 0
+    _removed = False
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        self.async_on_remove(self._cancel_timer)
+        self.async_on_remove(self._on_removed)
         if (expiry := self._timers.get(self.unique_id)) is not None:
             # Also runs a timer that ran out while Home Assistant was down.
             self._arm_timer(max(expiry, dt_util.utcnow()))
+
+    @callback
+    def _on_removed(self) -> None:
+        # A switch-off that is still in flight must not re-arm a timer on an
+        # entity that is gone (the reloaded entry arms its own).
+        self._removed = True
+        self._cancel_timer()
 
     @callback
     def _cancel_timer(self) -> None:
@@ -159,15 +171,41 @@ class TimedSwitchMixin:
             return {}
         return {"turn_off_at": expiry.isoformat()}
 
+    def _gives_up(self, err: HomeAssistantError) -> bool:
+        """Whether retrying cannot help: the box says the entry is gone, the
+        request itself is invalid, or it has been tried long enough."""
+        return (
+            isinstance(err, ServiceValidationError)
+            or isinstance(err.__cause__, NO_SUCH_ENTRY_ERRORS)
+            or self._timer_attempts >= TIMER_MAX_RETRIES
+        )
+
     async def _async_timer_ran_out(self, _now: datetime) -> None:
         self._unsub_timer = None
+        fired = self._timers.get(self.unique_id)
         try:
             await self._async_set_enable(False)
         except HomeAssistantError as err:
+            if self._removed or self._timers.get(self.unique_id) != fired:
+                # Reloaded, switched off by hand or turned on for a new
+                # time meanwhile: that is not this timer's business any more.
+                return
+            self._timer_attempts += 1
+            if self._gives_up(err):
+                _LOGGER.error(
+                    "%s konnte nicht planmäßig ausgeschaltet werden, der Timer wird verworfen: %s",
+                    self.entity_id,
+                    err,
+                )
+                self._timers.set(self.unique_id, None)
+                self._timer_attempts = 0
+                self.async_write_ha_state()
+                return
             # The box did not answer (rebooting, unreachable): the expiry
             # stays stored and the switch-off is tried again, instead of the
             # switch staying on for good.
-            _LOGGER.warning(
+            _LOGGER.log(
+                logging.WARNING if self._timer_attempts == 1 else logging.DEBUG,
                 "%s konnte nicht planmäßig ausgeschaltet werden, neuer Versuch in %s: %s",
                 self.entity_id,
                 TIMER_RETRY,
@@ -175,12 +213,16 @@ class TimedSwitchMixin:
             )
             self._arm_timer(dt_util.utcnow() + TIMER_RETRY)
             return
-        self._timers.set(self.unique_id, None)
-        self.async_write_ha_state()
+        self._timer_attempts = 0
+        if self._timers.get(self.unique_id) == fired:
+            self._timers.set(self.unique_id, None)
+        if not self._removed:
+            self.async_write_ha_state()
 
     async def async_turn_on_for(self, minutes: int) -> None:
         await self.async_turn_on()
         expiry = dt_util.utcnow() + timedelta(minutes=minutes)
+        self._timer_attempts = 0
         self._timers.set(self.unique_id, expiry)
         self._arm_timer(expiry)
         self.async_write_ha_state()

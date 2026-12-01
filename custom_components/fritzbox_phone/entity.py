@@ -76,14 +76,15 @@ class FritzBoxPhoneEntity(CoordinatorEntity[FritzBoxPhoneCoordinator]):
         """Run a blocking FRITZ!Box request, reporting failures as service errors."""
         try:
             return await self.hass.async_add_executor_job(func, *args)
-        except ValueError as err:
-            raise ServiceValidationError(str(err)) from err
         except (FritzConnectionException, requests.RequestException, OSError) as err:
+            # Before ValueError: some requests errors are ValueErrors as well.
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="box_request_failed",
                 translation_placeholders={"error": redact(err)},
             ) from err
+        except ValueError as err:
+            raise ServiceValidationError(redact(err)) from err
 
     # The answering machine services are registered for every sensor of the
     # integration (a service cannot be limited to one entity class); the

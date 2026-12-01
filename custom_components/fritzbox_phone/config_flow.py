@@ -187,6 +187,10 @@ class FritzBoxPhoneConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     _discovered_host: str | None = None
+    # A password typed in a reconfigure that failed validation: the form comes
+    # back with an empty field, and the next submit must not fall back to the
+    # old stored password.
+    _typed_password: str | None = None
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -312,6 +316,10 @@ class FritzBoxPhoneConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 for key, value in user_input.items()
                 if key != CONF_PASSWORD or value
             }
+            if CONF_PASSWORD in user_input:
+                self._typed_password = user_input[CONF_PASSWORD]
+            elif self._typed_password:
+                user_input[CONF_PASSWORD] = self._typed_password
             data = {**entry.data, **user_input}
             if not user_input.get(CONF_PORT):
                 data.pop(CONF_PORT, None)
