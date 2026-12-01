@@ -2,6 +2,26 @@
 
 All notable changes to this integration are recorded here.
 
+## 2.7.1 – 2026-12-01
+
+### Fixed
+
+- A `turn_on_for` timer was lost when the box did not answer at expiry (e.g. while rebooting): the call forwarding rule or answering machine stayed on for good. The timer now stays stored and the switch-off is retried every minute (for an hour at most, and not when the box no longer knows the entry).
+- With more than one box the stored timers overwrote each other, so a timer could be missing after a restart of Home Assistant. The timers of a removed entry are now deleted.
+- A call that rang shortly after a start or reload could block Home Assistant for up to 15 seconds and lose the ringing event. The box's own area code is now loaded with the poll instead of in the call event.
+- Changing a contact or adding a number to one reported an error although the box had applied the change (new entry id, old one gone), and the phonebook stayed stale for up to 15 minutes. A gap in the phone line indices left the line sensors out.
+- The "Action when the phone rings" blueprint: "Ignore spam" never had any effect because the first ringing event carries no spam verdict yet. The action now waits up to 5 seconds for it (only while a check is under way) and also uses the name from the reverse lookup. The blueprint runs in parallel for this (up to 10 calls). The `fritzbox_phone_call` event gets the new fields `call_ref` and `lookup_pending`.
+- A recording the box answered with HTML after the session expired gave a server error (500) instead of 502. Invalid data from the box in an action now gives an error message instead of a traceback.
+- A long recording blocked requests and actions for that box until it was fully downloaded.
+
+### Security and privacy
+
+- The recording address no longer contains the date and number of the caller, only a hash of them.
+- The "Reconfigure" form no longer sends the stored box password to the browser. If the field stays empty, the password stays unchanged.
+- `probe_phones` is now for administrators only and also hides credentials inside the XML client list (SIP user name, client id).
+- The box's session id can no longer end up in the debug messages of failed requests.
+- The diagnostics no longer contain the hidden phones and the dial prefixes.
+
 ## 2.7.0 – 2026-11-27
 
 ### New

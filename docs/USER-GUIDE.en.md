@@ -14,7 +14,7 @@ services PhoneBlock and Tellows open internet connections. The technical
 basis is the [AVM interface descriptions](https://fritz.com/pages/schnittstellen)
 for TR-064 (`X_AVM-DE_OnTel`, `X_AVM-DE_TAM`, `X_VoIP`).
 
-Current integration version: **2.7.0** (see
+Current integration version: **2.7.1** (see
 [`manifest.json`](../custom_components/fritzbox_phone/manifest.json) and the
 [changelog](../CHANGELOG.en.md)).
 
@@ -403,7 +403,7 @@ The events can also be used directly as automation triggers:
 
 | Event | When | Usable fields |
 |-------|------|---------------|
-| `fritzbox_phone_call` | every change of the call monitor; additionally a follow-up event when spam check/reverse lookup deliver a result only later | `call_state` (`ringing`/`dialing`/`talking`/`idle`), `direction`, `number`, `name`, `reverse_name`, `device`, `vip`, `is_spam`, `spam_confidence`, `answered`, `duration_formatted`, `ring_duration_formatted`, `enriched` (`true` for the follow-up event) |
+| `fritzbox_phone_call` | every change of the call monitor; additionally a follow-up event when spam check/reverse lookup deliver a result only later | `call_state` (`ringing`/`dialing`/`talking`/`idle`), `direction`, `number`, `name`, `reverse_name`, `device`, `vip`, `is_spam`, `spam_confidence`, `answered`, `duration_formatted`, `ring_duration_formatted`, `enriched` (`true` for the follow-up event), `call_ref` (text, the same in the event and the follow-up event of one call), `lookup_pending` (`true` when a follow-up event with spam check/reverse lookup is still to come while it rings) |
 | `fritzbox_phone_call_list_changed` | new or dropped entries of the call list | `added` (list), `added_count`, `removed` |
 | `fritzbox_phone_missed_call` | new or dropped missed calls | `added` (list), `added_count`, `removed` |
 | `fritzbox_phone_tam_message` | new or read/deleted answering machine messages | `tam_index`, `tam_name`, `added` (list), `added_count`, `removed` |

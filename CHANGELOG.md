@@ -2,6 +2,26 @@
 
 Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
+## 2.7.1 – 2026-12-01
+
+### Behoben
+
+- Ein Timer von `turn_on_for` ging verloren, wenn die Box zum Ablauf nicht antwortete (z. B. beim Neustart): Die Rufumleitung oder der Anrufbeantworter blieb dauerhaft an. Der Timer bleibt jetzt gespeichert und das Ausschalten wird jede Minute neu versucht (höchstens eine Stunde lang, und nicht, wenn die Box den Eintrag nicht mehr kennt).
+- Bei mehreren Boxen überschrieben sich die gespeicherten Timer gegenseitig, sodass nach einem Neustart von Home Assistant ein Timer fehlen konnte. Die Timer eines entfernten Eintrags werden jetzt gelöscht.
+- Ein Anruf, der kurz nach dem Start oder einem Neuladen klingelte, konnte Home Assistant bis zu 15 Sekunden blockieren und das Klingel-Ereignis verlieren. Die eigene Vorwahl wird jetzt beim Abruf der Box geladen, nicht mehr im Anruf-Ereignis.
+- Kontakte ändern oder eine Nummer zu einem Kontakt hinzufügen meldete einen Fehler, obwohl die Box die Änderung übernommen hatte (neue Eintrags-ID, alte weg), und das Telefonbuch blieb bis zu 15 Minuten veraltet. Fehlte ein Index bei den Telefonleitungen, entstanden keine Leitungs-Sensoren.
+- Der Blueprint „Aktion bei klingelndem Telefon“: „Spam ignorieren“ hatte nie eine Wirkung, weil das erste Klingel-Ereignis noch kein Spam-Urteil trägt. Die Aktion wartet jetzt bis zu 5 Sekunden darauf (nur solange eine Prüfung läuft) und nutzt auch den Namen aus der Rückwärtssuche. Der Blueprint läuft dafür parallel (bis zu 10 Anrufe). Das Ereignis `fritzbox_phone_call` hat dafür die neuen Felder `call_ref` und `lookup_pending`.
+- Eine Aufnahme, die die Box nach Ablauf der Sitzung als HTML ausliefert, ergab einen Serverfehler (500) statt 502. Ungültige Daten der Box in einer Aktion ergeben jetzt eine Fehlermeldung statt eines Tracebacks.
+- Eine lange Aufnahme blockierte Abfragen und Aktionen für diese Box, bis sie vollständig geladen war.
+
+### Sicherheit und Datenschutz
+
+- Die Aufnahme-Adresse enthält nicht mehr Datum und Nummer des Anrufers, sondern nur noch einen Hash davon.
+- Das Formular „Neu konfigurieren“ schickt das gespeicherte Kennwort der Box nicht mehr an den Browser. Bleibt das Feld leer, bleibt das Kennwort unverändert.
+- `probe_phones` ist jetzt Administratoren vorbehalten und blendet Zugangsdaten auch in der XML-Clientliste aus (SIP-Benutzername, Client-ID).
+- Die Sitzungs-ID der Box kann nicht mehr in Debug-Meldungen fehlgeschlagener Abfragen landen.
+- Die Diagnose enthält die ausgeblendeten Telefone und die Vorwahlen nicht mehr.
+
 ## 2.7.0 – 2026-11-27
 
 ### Neu

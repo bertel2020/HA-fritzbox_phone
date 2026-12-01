@@ -14,7 +14,7 @@ Dienste PhoneBlock und Tellows bauen Internetverbindungen auf. Technische
 Grundlage sind die [AVM-Schnittstellenbeschreibungen](https://fritz.com/pages/schnittstellen)
 für TR-064 (`X_AVM-DE_OnTel`, `X_AVM-DE_TAM`, `X_VoIP`).
 
-Aktuelle Integrationsversion: **2.7.0** (siehe
+Aktuelle Integrationsversion: **2.7.1** (siehe
 [`manifest.json`](../custom_components/fritzbox_phone/manifest.json) und den
 [Änderungsverlauf](../CHANGELOG.md)).
 
@@ -406,7 +406,7 @@ Die Ereignisse lassen sich auch direkt als Automations-Auslöser verwenden:
 
 | Ereignis | Wann | Nutzbare Felder |
 |----------|------|-----------------|
-| `fritzbox_phone_call` | jede Änderung des Anrufmonitors; zusätzlich ein Folge-Ereignis, wenn Spam-Prüfung/Rückwärtssuche erst später ein Ergebnis liefern | `call_state` (`ringing`/`dialing`/`talking`/`idle`), `direction`, `number`, `name`, `reverse_name`, `device`, `vip`, `is_spam`, `spam_confidence`, `answered`, `duration_formatted`, `ring_duration_formatted`, `enriched` (`true` beim Folge-Ereignis) |
+| `fritzbox_phone_call` | jede Änderung des Anrufmonitors; zusätzlich ein Folge-Ereignis, wenn Spam-Prüfung/Rückwärtssuche erst später ein Ergebnis liefern | `call_state` (`ringing`/`dialing`/`talking`/`idle`), `direction`, `number`, `name`, `reverse_name`, `device`, `vip`, `is_spam`, `spam_confidence`, `answered`, `duration_formatted`, `ring_duration_formatted`, `enriched` (`true` beim Folge-Ereignis), `call_ref` (Text, gleich im Ereignis und im Folge-Ereignis desselben Anrufs), `lookup_pending` (`true`, wenn beim Klingeln noch ein Folge-Ereignis mit Spam-Prüfung/Rückwärtssuche kommt) |
 | `fritzbox_phone_call_list_changed` | neue oder entfallene Einträge der Anrufliste | `added` (Liste), `added_count`, `removed` |
 | `fritzbox_phone_missed_call` | neue oder entfallene verpasste Anrufe | `added` (Liste), `added_count`, `removed` |
 | `fritzbox_phone_tam_message` | neue oder gelesene/gelöschte AB-Nachrichten | `tam_index`, `tam_name`, `added` (Liste), `added_count`, `removed` |
