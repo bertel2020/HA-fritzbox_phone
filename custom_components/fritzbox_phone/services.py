@@ -237,6 +237,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         return await coordinator.async_lookup_number(call.data[ATTR_NUMBER])
 
     async def probe_phones(call: ServiceCall) -> dict[str, Any]:
+        await _require_admin(call)
         coordinator = (await _coordinators(hass, call))[0]
         return await _async_run(hass, coordinator, coordinator.client.probe_phones)
 

@@ -662,7 +662,7 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
                 raise
             # Contacts are secondary data: keep serving the copy we have
             # rather than failing the whole poll, and retry next time.
-            _LOGGER.debug("Telefonbuch-Aktualisierung fehlgeschlagen: %s", err)
+            _LOGGER.debug("Telefonbuch-Aktualisierung fehlgeschlagen: %s", redact(err))
             return self._phonebooks
         self._phonebooks = phonebooks
         self._phonebooks_fetched = time.monotonic()

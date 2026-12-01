@@ -79,6 +79,18 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 )
 
 
+# Like the user step, but the password may stay empty (= keep the stored one).
+STEP_RECONFIGURE_DATA_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_HOST, default="fritz.box"): str,
+        vol.Required(CONF_USERNAME): str,
+        vol.Optional(CONF_PASSWORD): _PASSWORD_SELECTOR,
+        vol.Optional(CONF_USE_TLS, default=False): bool,
+        vol.Optional(CONF_PORT): int,
+    }
+)
+
+
 async def _validate_input(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, Any]:
     """Try to connect and authenticate against the FRITZ!Box. Blocking calls
     are run in an executor. Raises on failure."""
@@ -293,6 +305,13 @@ class FritzBoxPhoneConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
+            # The stored password is never sent back to the browser, so an
+            # empty field means "keep the current one".
+            user_input = {
+                key: value
+                for key, value in user_input.items()
+                if key != CONF_PASSWORD or value
+            }
             data = {**entry.data, **user_input}
             if not user_input.get(CONF_PORT):
                 data.pop(CONF_PORT, None)
@@ -304,10 +323,14 @@ class FritzBoxPhoneConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 return self._update_and_abort(entry, data)
 
-        suggested = user_input or dict(entry.data)
+        suggested = {
+            key: value
+            for key, value in (user_input or entry.data).items()
+            if key != CONF_PASSWORD
+        }
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=self.add_suggested_values_to_schema(STEP_USER_DATA_SCHEMA, suggested),
+            data_schema=self.add_suggested_values_to_schema(STEP_RECONFIGURE_DATA_SCHEMA, suggested),
             errors=errors,
         )
 

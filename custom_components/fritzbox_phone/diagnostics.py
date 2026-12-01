@@ -12,7 +12,12 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_PHONEBLOCK_PASSWORD, CONF_PHONEBLOCK_USERNAME
+from .const import (
+    CONF_HIDDEN_PHONES,
+    CONF_PHONEBLOCK_PASSWORD,
+    CONF_PHONEBLOCK_USERNAME,
+    CONF_PREFIXES,
+)
 from .health import describe_error
 from .runtime import FritzBoxPhoneConfigEntry
 
@@ -22,6 +27,9 @@ TO_REDACT = {
     CONF_USERNAME,
     CONF_PHONEBLOCK_PASSWORD,
     CONF_PHONEBLOCK_USERNAME,
+    # Phone names ("DECT: <person>") and the dial prefixes are personal.
+    CONF_HIDDEN_PHONES,
+    CONF_PREFIXES,
     "unique_id",
 }
 

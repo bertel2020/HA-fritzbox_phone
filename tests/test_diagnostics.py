@@ -9,6 +9,7 @@ from pytest_homeassistant_custom_component.components.diagnostics import (
 )
 
 from custom_components.fritzbox_phone.const import (
+    CONF_HIDDEN_PHONES,
     CONF_PHONEBLOCK_ENABLED,
     CONF_PHONEBLOCK_PASSWORD,
     CONF_PHONEBLOCK_USERNAME,
@@ -27,9 +28,14 @@ async def test_diagnostics(hass: HomeAssistant, hass_client) -> None:
     entry = await setup_integration(
         hass,
         box,
-        {CONF_PHONEBLOCK_USERNAME: "pb-user", CONF_PHONEBLOCK_PASSWORD: "pb-secret"},
+        {
+            CONF_PHONEBLOCK_USERNAME: "pb-user",
+            CONF_PHONEBLOCK_PASSWORD: "pb-secret",
+            CONF_HIDDEN_PHONES: ["DECT: Anna Geheim"],
+        },
     )
     result = await get_diagnostics_for_config_entry(hass, hass_client, entry)
+    assert "DECT: Anna Geheim" not in json.dumps(result)
 
     assert result["coordinator"]["calls"]["total"] == 2
     assert result["coordinator"]["calls"]["by_type"] == {"incoming": 1, "missed": 1}

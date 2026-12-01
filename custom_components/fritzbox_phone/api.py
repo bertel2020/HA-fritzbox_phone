@@ -60,6 +60,25 @@ def redact(error: object) -> str:
     return _SID_IN_TEXT.sub(r"\1***", str(error))
 
 
+def _without_xml_secrets(text: str) -> str:
+    """An XML answer with the values of credential-like elements blanked.
+
+    Some answers (X_AVM-DE_GetClients) carry whole lists as one XML string,
+    which the top-level field filter cannot see into.
+    """
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError:
+        return "***"  # not readable, so not provably free of credentials
+    for element in root.iter():
+        if _SECRET_FIELD.search(element.tag):
+            element.text = "***"
+        for name in element.attrib:
+            if _SECRET_FIELD.search(name):
+                element.set(name, "***")
+    return ET.tostring(root, encoding="unicode")
+
+
 class RecordingTooLarge(ValueError):
     """The box offered a recording bigger than MAX_RECORDING_BYTES."""
 
@@ -407,7 +426,7 @@ class FritzBoxPhoneClient:
         except FritzSecurityError as err:
             # Wrong credentials are FritzAuthorizationError; this is a user
             # without the right to read device info.
-            _LOGGER.debug("GetInfo not permitted: %s", err)
+            _LOGGER.debug("GetInfo not permitted: %s", redact(err))
             info = {}
         self.serial_number = info.get("NewSerialNumber") or None
         self.software_version = info.get("NewSoftwareVersion") or None
@@ -428,7 +447,7 @@ class FritzBoxPhoneClient:
         try:
             result = self._call(VOIP_SERVICE, "X_AVM-DE_GetVoIPCommonAreaCode")
         except UNSUPPORTED_ERRORS as err:
-            _LOGGER.debug("X_AVM-DE_GetVoIPCommonAreaCode failed: %s", err)
+            _LOGGER.debug("X_AVM-DE_GetVoIPCommonAreaCode failed: %s", redact(err))
             return None
         prefix = result.get("NewX_AVM-DE_OKZPrefix") or ""
         okz = result.get("NewX_AVM-DE_OKZ") or ""
@@ -443,7 +462,7 @@ class FritzBoxPhoneClient:
         try:
             result = self._call(ONTEL_SERVICE, "GetPhonebookList")
         except UNSUPPORTED_ERRORS as err:
-            _LOGGER.debug("GetPhonebookList unavailable: %s", err)
+            _LOGGER.debug("GetPhonebookList unavailable: %s", redact(err))
             return []
         raw_ids = (result.get("NewPhonebookList") or "").strip()
         phonebooks: list[Phonebook] = []
@@ -851,7 +870,7 @@ class FritzBoxPhoneClient:
         try:
             result = self._call(ONTEL_SERVICE, "GetCallList")
         except UNSUPPORTED_ERRORS as err:
-            _LOGGER.debug("GetCallList unavailable: %s", err)
+            _LOGGER.debug("GetCallList unavailable: %s", redact(err))
             return []
         url = result.get("NewCallListURL")
         if not url:
@@ -909,7 +928,7 @@ class FritzBoxPhoneClient:
             result = self._call(TAM_SERVICE, "GetList")
         except UNSUPPORTED_ERRORS as err:
             # box/firmware without answering machine support
-            _LOGGER.debug("X_AVM-DE_TAM GetList unavailable: %s", err)
+            _LOGGER.debug("X_AVM-DE_TAM GetList unavailable: %s", redact(err))
             return []
         raw_list = result.get("NewTAMList")
         if not raw_list:
@@ -942,7 +961,7 @@ class FritzBoxPhoneClient:
         try:
             info = self._call(TAM_SERVICE, "GetInfo", NewIndex=tam.index)
         except UNSUPPORTED_ERRORS as err:
-            _LOGGER.debug("X_AVM-DE_TAM GetInfo(%s) unavailable: %s", tam.index, err)
+            _LOGGER.debug("X_AVM-DE_TAM GetInfo(%s) unavailable: %s", tam.index, redact(err))
             return
         tam.mode = info.get("NewMode") or None
         ring = str(info.get("NewRingSeconds") or "")
@@ -956,7 +975,7 @@ class FritzBoxPhoneClient:
         try:
             result = self._call(TAM_SERVICE, "GetMessageList", NewIndex=index)
         except UNSUPPORTED_ERRORS as err:
-            _LOGGER.debug("GetMessageList(%s) unavailable: %s", index, err)
+            _LOGGER.debug("GetMessageList(%s) unavailable: %s", index, redact(err))
             return []
         url = result.get("NewURL")
         if not url:
@@ -1067,7 +1086,11 @@ class FritzBoxPhoneClient:
                 reply = self._call(service, action, **arguments)
             except Exception as err:  # noqa: BLE001
                 return {"error": describe_error(err)}
-            return {k: v for k, v in reply.items() if not _SECRET_FIELD.search(k)}
+            return {
+                k: _without_xml_secrets(v) if isinstance(v, str) and v.lstrip().startswith("<") else v
+                for k, v in reply.items()
+                if not _SECRET_FIELD.search(k)
+            }
 
         result: dict[str, Any] = {
             "dial_config": ask(VOIP_SERVICE, "X_AVM-DE_DialGetConfig"),
@@ -1125,18 +1148,18 @@ class FritzBoxPhoneClient:
         try:
             phones.dial_phones = self.get_dial_phones()
         except GROUP_ERRORS as err:
-            _LOGGER.debug("Wählhilfe-Telefone nicht lesbar: %s", err)
+            _LOGGER.debug("Wählhilfe-Telefone nicht lesbar: %s", redact(err))
         try:
             phones.dial_phone = (
                 self._call(VOIP_SERVICE, "X_AVM-DE_DialGetConfig").get("NewX_AVM-DE_PhoneName")
                 or None
             )
         except GROUP_ERRORS as err:
-            _LOGGER.debug("Telefongruppe nicht lesbar: %s", err)
+            _LOGGER.debug("Telefongruppe nicht lesbar: %s", redact(err))
         try:
             phones.dect = self.get_dect_handsets()
         except GROUP_ERRORS as err:
-            _LOGGER.debug("Telefongruppe nicht lesbar: %s", err)
+            _LOGGER.debug("Telefongruppe nicht lesbar: %s", redact(err))
         try:
             raw = self._call(VOIP_SERVICE, "X_AVM-DE_GetClients").get("NewX_AVM-DE_ClientList")
             root = ET.fromstring(raw) if raw else None
@@ -1156,7 +1179,7 @@ class FritzBoxPhoneClient:
                     }
                 )
         except (GROUP_ERRORS + (ET.ParseError,)) as err:
-            _LOGGER.debug("Telefongruppe nicht lesbar: %s", err)
+            _LOGGER.debug("Telefongruppe nicht lesbar: %s", redact(err))
         return phones
 
     def hangup(self) -> None:

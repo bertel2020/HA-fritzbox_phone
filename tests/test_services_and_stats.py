@@ -558,6 +558,24 @@ async def test_probe_phones_returns_the_raw_answers(hass: HomeAssistant) -> None
     assert raw["dial_config"] == {"NewX_AVM-DE_PhoneName": "unconfigured"}
 
 
+async def test_probe_phones_is_for_administrators(
+    hass: HomeAssistant, hass_admin_user, hass_read_only_user
+) -> None:
+    from homeassistant.core import Context
+    from homeassistant.exceptions import Unauthorized
+
+    await _setup(hass, FakeBox())
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            DOMAIN, "probe_phones", {}, blocking=True, return_response=True,
+            context=Context(user_id=hass_read_only_user.id),
+        )
+    await hass.services.async_call(
+        DOMAIN, "probe_phones", {}, blocking=True, return_response=True,
+        context=Context(user_id=hass_admin_user.id),
+    )
+
+
 def test_probe_phones_leaves_out_credentials() -> None:
     from tests.test_call_barring import _client
 
@@ -565,7 +583,13 @@ def test_probe_phones_leaves_out_credentials() -> None:
 
     def call_action(service, action, **arguments):
         if action == "X_AVM-DE_GetClients":
-            return {"NewX_AVM-DE_ClientList": "<List/>", "NewX_AVM-DE_ClientUsername": "sip-user"}
+            return {
+                "NewX_AVM-DE_ClientList": (
+                    "<List><Item><Name>Fon</Name><ClientId>cid-77</ClientId>"
+                    "<ClientUsername>sip-user2</ClientUsername></Item></List>"
+                ),
+                "NewX_AVM-DE_ClientUsername": "sip-user",
+            }
         if action == "GetNumberOfDectEntries":
             return {"NewNumberOfEntries": 0}
         return {"NewX_AVM-DE_PhoneName": "Fon", "NewPassword": "secret"}
@@ -573,5 +597,6 @@ def test_probe_phones_leaves_out_credentials() -> None:
     box.call_action = call_action
     raw = client.probe_phones()
     assert "secret" not in repr(raw) and "sip-user" not in repr(raw)
+    assert "cid-77" not in repr(raw)  # nor inside the XML list
     assert raw["phone_ports"]["1"] == {"NewX_AVM-DE_PhoneName": "Fon"}
-    assert raw["clients"] == {"NewX_AVM-DE_ClientList": "<List/>"}
+    assert "<Name>Fon</Name>" in raw["clients"]["NewX_AVM-DE_ClientList"]
