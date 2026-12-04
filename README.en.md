@@ -82,6 +82,11 @@ Both integrations work together: once FRITZ!Box Telefon is set up, the Cockpit p
   <a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/overview-light.png" alt="FRITZ!Box Cockpit: overview in the side panel" width="80%"></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/map-light.png" alt="FRITZ!Box Cockpit: network map" width="48%"></a>
+  <a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/internet-light.png" alt="FRITZ!Box Cockpit: internet" width="48%"></a>
+</p>
+
 [![Open FRITZ!Box Cockpit in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bertel2020&repository=HA-fritzbox_network&category=integration)
 
 ## Quick start

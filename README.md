@@ -80,6 +80,11 @@ Beide Integrationen arbeiten zusammen: Ist FRITZ!Box Telefon eingerichtet, zeigt
   <a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots/overview-light.png" alt="FRITZ!Box Cockpit: Übersicht im Seitenpanel" width="80%"></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots/map-light.png" alt="FRITZ!Box Cockpit: Netzkarte" width="48%"></a>
+  <a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots/internet-light.png" alt="FRITZ!Box Cockpit: Internet" width="48%"></a>
+</p>
+
 [![FRITZ!Box Cockpit in HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bertel2020&repository=HA-fritzbox_network&category=integration)
 
 ## Schnellstart
