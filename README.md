@@ -29,6 +29,8 @@
 
 Die Integration arbeitet lokal mit der FRITZ!Box (TR-064 und CallMonitor, Port 1012). Nur die optionalen Dienste PhoneBlock (Spam-Erkennung) und Tellows (Rückwärtssuche) bauen Internetverbindungen auf.
 
+> **Ergänzung:** Für den Rest deiner FRITZ!Box gibt es **[FRITZ!Box Cockpit](https://github.com/bertel2020/HA-fritzbox_network)**: Heimnetz-Geräte, Internet, WLAN, VPN und Diagnose in einem Seitenpanel. Zusammen mit FRITZ!Box Telefon zeigt es dort auch Anrufliste, Anrufbeantworter und Telefonbuch ([mehr dazu](#passt-dazu-fritzbox-cockpit)).
+
 ## Screenshots
 
 <p align="center">

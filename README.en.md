@@ -31,6 +31,8 @@ The integration talks to the FRITZ!Box locally (TR-064 and the CallMonitor on po
 
 > The detailed user guide: [docs/USER-GUIDE.en.md](docs/USER-GUIDE.en.md) (also available in [German](docs/USER-GUIDE.de.md)). The card follows the Home Assistant language and is available in English and German.
 
+> **Companion:** For the rest of your FRITZ!Box there is **[FRITZ!Box Cockpit](https://github.com/bertel2020/HA-fritzbox_network)**: home network devices, internet, Wi-Fi, VPN and diagnosis in a side panel. Together with FRITZ!Box Telefon it also shows the call list, answering machine and phone book there ([more](#goes-well-with-fritzbox-cockpit)).
+
 ## Screenshots
 
 <p align="center">
