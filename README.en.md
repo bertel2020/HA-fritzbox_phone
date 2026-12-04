@@ -35,22 +35,51 @@ The integration talks to the FRITZ!Box locally (TR-064 and the CallMonitor on po
 
 ## Screenshots
 
-<p align="center">
-  <img src="screenshots-en/calls-light.png" alt="Call list" width="48%">
-  <img src="screenshots-en/messages-light.png" alt="Answering machine" width="48%">
-</p>
-
-| Phonebook | Call monitor |
-| --- | --- |
-| ![Phonebook](screenshots-en/phonebook-light.png) | ![Ringing](screenshots-en/ringing-light.png)<br>![In a call](screenshots-en/talking-light.png) |
+<div align="center">
+<table>
+  <tr>
+    <th>Call list</th>
+    <th>Answering machine</th>
+    <th>Phonebook</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="screenshots-en/calls-light.png" alt="Call list" width="250"></td>
+    <td valign="top"><img src="screenshots-en/messages-light.png" alt="Answering machine" width="250"></td>
+    <td valign="top"><img src="screenshots-en/phonebook-light.png" alt="Phonebook" width="250"></td>
+  </tr>
+  <tr>
+    <th colspan="3">Call monitor: ringing · in a call</th>
+  </tr>
+  <tr>
+    <td colspan="3" align="center"><img src="screenshots-en/ringing-light.png" alt="Ringing" width="370"> <img src="screenshots-en/talking-light.png" alt="In a call" width="370"></td>
+  </tr>
+</table>
+</div>
 
 <details>
 <summary>Dark theme</summary>
+<br>
 
-<p align="center">
-  <img src="screenshots-en/calls-dark.png" alt="Call list (dark)" width="48%">
-  <img src="screenshots-en/messages-dark.png" alt="Answering machine (dark)" width="48%">
-</p>
+<div align="center">
+<table>
+  <tr>
+    <th>Call list</th>
+    <th>Answering machine</th>
+    <th>Phonebook</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="screenshots-en/calls-dark.png" alt="Call list (dark)" width="250"></td>
+    <td valign="top"><img src="screenshots-en/messages-dark.png" alt="Answering machine (dark)" width="250"></td>
+    <td valign="top"><img src="screenshots-en/phonebook-dark.png" alt="Phonebook (dark)" width="250"></td>
+  </tr>
+  <tr>
+    <th colspan="3">Call monitor: ringing · in a call</th>
+  </tr>
+  <tr>
+    <td colspan="3" align="center"><img src="screenshots-en/ringing-dark.png" alt="Ringing (dark)" width="370"> <img src="screenshots-en/talking-dark.png" alt="In a call (dark)" width="370"></td>
+  </tr>
+</table>
+</div>
 
 </details>
 

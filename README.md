@@ -33,22 +33,51 @@ Die Integration arbeitet lokal mit der FRITZ!Box (TR-064 und CallMonitor, Port 1
 
 ## Screenshots
 
-<p align="center">
-  <img src="screenshots/calls-light.png" alt="Anrufliste" width="48%">
-  <img src="screenshots/messages-light.png" alt="Anrufbeantworter" width="48%">
-</p>
-
-| Telefonbuch | Anrufmonitor |
-| --- | --- |
-| ![Telefonbuch](screenshots/phonebook-light.png) | ![Es klingelt](screenshots/ringing-light.png)<br>![Im Gespräch](screenshots/talking-light.png) |
+<div align="center">
+<table>
+  <tr>
+    <th>Anrufliste</th>
+    <th>Anrufbeantworter</th>
+    <th>Telefonbuch</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="screenshots/calls-light.png" alt="Anrufliste" width="250"></td>
+    <td valign="top"><img src="screenshots/messages-light.png" alt="Anrufbeantworter" width="250"></td>
+    <td valign="top"><img src="screenshots/phonebook-light.png" alt="Telefonbuch" width="250"></td>
+  </tr>
+  <tr>
+    <th colspan="3">Anrufmonitor: es klingelt · im Gespräch</th>
+  </tr>
+  <tr>
+    <td colspan="3" align="center"><img src="screenshots/ringing-light.png" alt="Es klingelt" width="370"> <img src="screenshots/talking-light.png" alt="Im Gespräch" width="370"></td>
+  </tr>
+</table>
+</div>
 
 <details>
 <summary>Dunkles Design</summary>
+<br>
 
-<p align="center">
-  <img src="screenshots/calls-dark.png" alt="Anrufliste (dunkel)" width="48%">
-  <img src="screenshots/messages-dark.png" alt="Anrufbeantworter (dunkel)" width="48%">
-</p>
+<div align="center">
+<table>
+  <tr>
+    <th>Anrufliste</th>
+    <th>Anrufbeantworter</th>
+    <th>Telefonbuch</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="screenshots/calls-dark.png" alt="Anrufliste (dunkel)" width="250"></td>
+    <td valign="top"><img src="screenshots/messages-dark.png" alt="Anrufbeantworter (dunkel)" width="250"></td>
+    <td valign="top"><img src="screenshots/phonebook-dark.png" alt="Telefonbuch (dunkel)" width="250"></td>
+  </tr>
+  <tr>
+    <th colspan="3">Anrufmonitor: es klingelt · im Gespräch</th>
+  </tr>
+  <tr>
+    <td colspan="3" align="center"><img src="screenshots/ringing-dark.png" alt="Es klingelt (dunkel)" width="370"> <img src="screenshots/talking-dark.png" alt="Im Gespräch (dunkel)" width="370"></td>
+  </tr>
+</table>
+</div>
 
 </details>
 
