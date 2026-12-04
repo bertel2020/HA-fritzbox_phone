@@ -68,6 +68,18 @@ Die Integration arbeitet lokal mit der FRITZ!Box (TR-064 und CallMonitor, Port 1
 - **Blueprints**: Benachrichtigung bei verpasstem Anruf, Warnung bei Spam-Anrufen sowie Aktionen beim Klingeln, bei VIP-Anrufern und bei neuen Nachrichten auf dem Anrufbeantworter.
 - **Einfache Einrichtung**: automatische Erkennung der FRITZ!Box im Netzwerk, neue Anmeldung und neue Adresse ohne Neueinrichtung, Diagnosedaten zum Weitergeben.
 
+## Passt dazu: FRITZ!Box Cockpit
+
+Telefon ist nur ein Teil deiner FRITZ!Box. **[FRITZ!Box Cockpit](https://github.com/bertel2020/HA-fritzbox_network)** bringt den Rest in Home Assistant: alle Geräte im Heimnetz mit stabilen Entity-IDs (über die MAC-Adresse), Anwesenheit, Internet mit Datenvolumen, WLAN und Gast-WLAN, VPN, Portfreigaben und eine Diagnose, in einem Seitenpanel und in Dashboard-Karten.
+
+Beide Integrationen arbeiten zusammen: Ist FRITZ!Box Telefon eingerichtet, zeigt das Cockpit-Panel auch eine Telefon-Seite mit Anrufliste, Anrufbeantworter und Telefonbuch.
+
+<p align="center">
+  <a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots/overview-light.png" alt="FRITZ!Box Cockpit: Übersicht im Seitenpanel" width="80%"></a>
+</p>
+
+[![FRITZ!Box Cockpit in HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bertel2020&repository=HA-fritzbox_network&category=integration)
+
 ## Schnellstart
 
 1. **FRITZ!Box vorbereiten**: TR-064 aktivieren (*Heimnetz → Netzwerk → Netzwerkeinstellungen → „Zugriff für Anwendungen zulassen“*), einen eigenen Benutzer mit der Berechtigung „FRITZ!Box-Einstellungen“ anlegen und für den Anrufmonitor einmalig `#96*5*` an einem angeschlossenen Telefon wählen.
@@ -99,7 +111,7 @@ Voraussetzung ist **Home Assistant 2025.10 oder neuer**. Alles Weitere (Optionen
 
 ## Umstieg von den Core-Integrationen
 
-Diese Integration ersetzt die Telefonie-Funktionen von **FRITZ!Box Tools** (`fritz`) und den **AVM FRITZ!Box Anrufmonitor** (`fritzbox_callmonitor`). Alles Übrige von `fritz` (WLAN, Router-Sensoren, Geräte-Tracker, Updates) bleibt dort; schaltest du `fritz` ab, entfällt das mit.
+Diese Integration ersetzt die Telefonie-Funktionen von **FRITZ!Box Tools** (`fritz`) und den **AVM FRITZ!Box Anrufmonitor** (`fritzbox_callmonitor`). Alles Übrige von `fritz` (WLAN, Router-Sensoren, Geräte-Tracker, Updates) bleibt dort; schaltest du `fritz` ab, entfällt das mit. Willst du `fritz` ganz ersetzen, übernimmt [FRITZ!Box Cockpit](https://github.com/bertel2020/HA-fritzbox_network) diesen Teil. Es verfolgt Geräte über die MAC-Adresse, sodass die Entity-IDs gleich bleiben.
 
 | Core | Hier |
 |---|---|

@@ -70,6 +70,18 @@ The integration talks to the FRITZ!Box locally (TR-064 and the CallMonitor on po
 - **Blueprints**: notification for a missed call, a warning for spam calls, and actions on ringing, VIP callers and new answering machine messages.
 - **Easy setup**: the box is found automatically on the network; new credentials or a new address without setting up again; diagnostics to share when asking for help.
 
+## Goes well with: FRITZ!Box Cockpit
+
+The phone is only one part of your FRITZ!Box. **[FRITZ!Box Cockpit](https://github.com/bertel2020/HA-fritzbox_network)** brings the rest into Home Assistant: every device on your home network with stable entity ids (by MAC address), presence, internet with data volume, Wi-Fi and guest Wi-Fi, VPN, port forwardings and a diagnosis, in a side panel and dashboard cards.
+
+Both integrations work together: once FRITZ!Box Telefon is set up, the Cockpit panel also shows a phone page with call list, answering machine and phone book.
+
+<p align="center">
+  <a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/overview-light.png" alt="FRITZ!Box Cockpit: overview in the side panel" width="80%"></a>
+</p>
+
+[![Open FRITZ!Box Cockpit in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bertel2020&repository=HA-fritzbox_network&category=integration)
+
 ## Quick start
 
 1. **Prepare the FRITZ!Box**: enable TR-064 (*Home Network → Network → Network Settings → “Allow access for applications”*), create a dedicated user with the “FRITZ!Box settings” permission, and for the call monitor dial `#96*5*` once on a connected phone.
@@ -101,7 +113,7 @@ tam_entity: sensor.YOUR_ANSWERING_MACHINE  # optional
 
 ## Switching from the core integrations
 
-This integration replaces the telephony features of **FRITZ!Box Tools** (`fritz`) and the **AVM FRITZ!Box Call Monitor** (`fritzbox_callmonitor`). Everything else in `fritz` (Wi-Fi, router sensors, device trackers, updates) stays there; if you remove `fritz`, you lose that too.
+This integration replaces the telephony features of **FRITZ!Box Tools** (`fritz`) and the **AVM FRITZ!Box Call Monitor** (`fritzbox_callmonitor`). Everything else in `fritz` (Wi-Fi, router sensors, device trackers, updates) stays there; if you remove `fritz`, you lose that too. To replace `fritz` completely, [FRITZ!Box Cockpit](https://github.com/bertel2020/HA-fritzbox_network) takes over that part. It tracks devices by MAC address, so entity ids stay the same.
 
 | Core | Here |
 |---|---|
