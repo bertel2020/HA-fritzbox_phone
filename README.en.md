@@ -107,14 +107,24 @@ The phone is only one part of your FRITZ!Box. **[FRITZ!Box Cockpit](https://gith
 
 Both integrations work together: once FRITZ!Box Telefon is set up, the Cockpit panel also shows a phone page with call list, answering machine and phone book.
 
-<p align="center">
-  <a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/overview-light.png" alt="FRITZ!Box Cockpit: overview in the side panel" width="80%"></a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/map-light.png" alt="FRITZ!Box Cockpit: network map" width="48%"></a>
-  <a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/internet-light.png" alt="FRITZ!Box Cockpit: internet" width="48%"></a>
-</p>
+<div align="center">
+<table>
+  <tr>
+    <th colspan="2">Overview</th>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/overview-light.png" alt="FRITZ!Box Cockpit: Overview" width="790"></a></td>
+  </tr>
+  <tr>
+    <th>Devices</th>
+    <th>Box</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/net-light.png" alt="FRITZ!Box Cockpit: Devices" width="390"></a></td>
+    <td valign="top"><a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/box-light.png" alt="FRITZ!Box Cockpit: Box" width="390"></a></td>
+  </tr>
+</table>
+</div>
 
 [![Open FRITZ!Box Cockpit in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bertel2020&repository=HA-fritzbox_network&category=integration)
 
