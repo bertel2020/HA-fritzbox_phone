@@ -2,7 +2,7 @@
 
 All notable changes to this integration are recorded here.
 
-## Unreleased
+## 2.7.2 – 2026-12-05
 
 ### Fixed
 
