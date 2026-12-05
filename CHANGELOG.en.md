@@ -2,6 +2,17 @@
 
 All notable changes to this integration are recorded here.
 
+## Unreleased
+
+### Fixed
+
+- Card: the call list's duration was shown raw in the box's format. "0:12" looked like 12 seconds but meant 12 minutes. It now reads "12 min" or "1 h 5 min".
+- Card: when a recording could not be loaded, its row stayed on "playing". Playback now stops, the card reports the error, and the next try fetches a new address.
+- Card: calls and messages beyond the configured number of rows could not be reached (the pill could say "10 new" while only 8 messages were listed). A "Show N more" button below the list shows them.
+- Card: "Block" and "Add to phonebook" now ask inside the row instead of through browser dialogs, which do not follow the theme and may be missing in the companion apps. The block question starts on "Cancel".
+- Card: in narrow cards the info line wrapped in the middle of its parts and phone numbers were split. The line now stays on one line (a long device name is cut short), play and delete move below the caller, and "Call" in the phonebook shows its icon only.
+- Card: an update from Home Assistant while using the keyboard or typing a name took the focus away. It now stays on the same element, in a text field with its caret.
+
 ## 2.7.1 – 2026-12-01
 
 ### Fixed

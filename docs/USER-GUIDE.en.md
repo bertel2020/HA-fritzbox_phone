@@ -499,8 +499,11 @@ automatically detects whether it is a call list
 (`calls` attribute), an answering machine (`messages` attribute) or the
 call monitor (state `idle`/`ringing`/`dialing`/`talking`), and
 renders the matching view. Call list and answering machine share
-the same row layout (icon | name + date [· end device only for the
-call list] · duration | optionally play/delete). For unknown callers,
+the same row layout (icon | name + date · duration [· end device only for the
+call list] | optionally play/delete). The call list's duration reads
+"12 min" or "1 h 5 min" (the box sends it as hours:minutes). The line does
+not wrap: a long device name is cut short and shown in full in the details.
+In a narrow card, play and delete move below the caller. For unknown callers,
 the phone number appears in parentheses after "Unknown" (e.g. "Unknown
 (030123456)"); if a name is known, the phone number is only shown in the
 expandable details of a row. The card plays recordings **authenticated**: the integration streams them
@@ -601,13 +604,13 @@ errors as a Home Assistant notice instead of a dialog.
 |--------|---------|---------|
 | `entity` | – (required) | `sensor.*_call_list`, `sensor.*_<answering_machine>`, `sensor.*_<phonebook>` or `sensor.*_call_monitor` |
 | `title` | name of the entity | Override the card title |
-| `rows` | 8 | Call list/answering machine/phonebook: maximum number of displayed rows |
+| `rows` | 8 | Call list/answering machine/phonebook: number of displayed rows; "Show N more" below the list shows older calls and messages |
 | `show_legend` | on | Call list only: colored legend (Outgoing/Incoming/Missed) above the list |
 | `tam_entity` | – (optional) | Call list only: linked `sensor.*_<answering_machine>` - calls that went there get play/delete directly in their row |
 | `show_stats` | on | Call list only: summary "Today: x calls, y missed" with a switch to 7 or 30 days (then with one bar per day) |
 | `show_dial` | on | Call list, answering machine, phonebook: "Call back" buttons, in the phonebook "Call" (via `fritzbox_phone.dial`) |
 | `dial_phone` | – (optional) | Which phone rings for a call back (a name from `dial_phones` of the phones sensor); without one the phone set on the box rings. Offered in the editor when the phones sensor lists phones |
-| `show_manage` | off | Call list, answering machine: buttons "Block" (with confirmation, via `fritzbox_phone.block_number`) and "Add to phonebook" (asks for the name, via `fritzbox_phone.add_contact`; only for callers without a name) |
+| `show_manage` | off | Call list, answering machine: buttons "Block" (asks inside the row first, via `fritzbox_phone.block_number`) and "Add to phonebook" (asks for the name inside the row, via `fritzbox_phone.add_contact`; only for callers without a name) |
 | `tap_action` | `expand` | Call list/answering machine: tapping a row expands details (`expand`) or opens the entity (`more-info`) |
 | `mark_read_on_play` | on | Answering machine only (also as `tam_entity`): automatically mark the message as read when played |
 

@@ -567,20 +567,33 @@ test("block and save-contact buttons are off unless asked for", () => {
   assert.deepEqual(manageButtons(card), ["Call back"]);
 });
 
-test("block asks first, then blocks through the integration", async () => {
+const linkButton = (card, label) =>
+  [...root(card).querySelectorAll(".fb-link-btn")].find((b) => b.textContent.includes(label));
+
+test("block asks inside the row first, then blocks through the integration", async () => {
   const window = load();
+  window.confirm = () => assert.fail("no browser dialog");
   const hass = makeHass({ "sensor.calls": state("sensor.calls", "1", { calls: [call("1")] }) });
   const card = mount(window, { entity: "sensor.calls", show_manage: true }, hass);
   assert.deepEqual(manageButtons(card), ["Call back", "Add to phonebook", "Block"]);
-  const block = [...root(card).querySelectorAll(".fb-link-btn")].find((b) => b.textContent.includes("Block"));
 
-  window.confirm = () => false;
-  block.click();
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  linkButton(card, "Block").click();
+  let panel = root(card).querySelector(".fb-inline");
+  assert.ok(panel.textContent.includes("Block 030123456 on the FRITZ!Box?"));
+  // The risky answer is not where the focus starts.
+  assert.equal(root(card).activeElement.textContent, "Cancel");
+  root(card).activeElement.click();
+  assert.equal(root(card).querySelector(".fb-inline"), null);
   assert.equal(hass.calls.length, 0);
 
-  window.confirm = () => true;
-  block.click();
+  linkButton(card, "Block").click();
+  panel = root(card).querySelector(".fb-inline");
+  panel.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(root(card).querySelector(".fb-inline"), null);
+  assert.equal(root(card).activeElement.textContent.trim(), "Block");
+
+  linkButton(card, "Block").click();
+  root(card).querySelector(".fb-inline-ok").click();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(JSON.parse(JSON.stringify(hass.calls[0])), {
     domain: "fritzbox_phone",
@@ -588,21 +601,31 @@ test("block asks first, then blocks through the integration", async () => {
     data: { number: "030123456" },
     target: { device_id: "dev1" },
   });
+  assert.equal(root(card).querySelector(".fb-inline"), null);
 });
 
-test("add to phonebook sends the name that was typed", async () => {
+test("add to phonebook sends the name typed into the row", async () => {
   const window = load();
-  const hass = makeHass({ "sensor.calls": state("sensor.calls", "1", { calls: [call("1")] }) });
+  window.prompt = () => assert.fail("no browser dialog");
+  const hass = makeHass({
+    "sensor.calls": state("sensor.calls", "1", { calls: [call("1", { reverse_name: "Praxis" })] }),
+  });
   const card = mount(window, { entity: "sensor.calls", show_manage: true }, hass);
-  const add = [...root(card).querySelectorAll(".fb-link-btn")].find((b) => b.textContent.includes("phonebook"));
 
-  window.prompt = () => "   ";
-  add.click();
+  linkButton(card, "phonebook").click();
+  const input = root(card).querySelector(".fb-inline input");
+  assert.equal(input.value, "Praxis", "the reverse lookup name is offered");
+  assert.equal(root(card).activeElement, input);
+
+  input.value = "   ";
+  input.dispatchEvent(new window.Event("input"));
+  root(card).querySelector(".fb-inline-ok").click();
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(hass.calls.length, 0);
+  assert.equal(hass.calls.length, 0, "an empty name is not sent");
 
-  window.prompt = () => " Anna ";
-  add.click();
+  input.value = " Anna ";
+  input.dispatchEvent(new window.Event("input"));
+  input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(JSON.parse(JSON.stringify(hass.calls[0])), {
     domain: "fritzbox_phone",
@@ -610,6 +633,175 @@ test("add to phonebook sends the name that was typed", async () => {
     data: { number: "030123456", name: "Anna" },
     target: { device_id: "dev1" },
   });
+});
+
+test("a name being typed survives a redraw, focus and caret included", () => {
+  const window = load();
+  const calls = [call("1")];
+  const hass = makeHass({ "sensor.calls": state("sensor.calls", "1", { calls }) });
+  const card = mount(window, { entity: "sensor.calls", show_manage: true }, hass);
+  root(card).querySelector(".fb-main").click();
+  linkButton(card, "phonebook").click();
+  const input = root(card).querySelector(".fb-inline input");
+  input.value = "Ann";
+  input.dispatchEvent(new window.Event("input"));
+  input.setSelectionRange(2, 2);
+
+  card.hass = makeHass({ "sensor.calls": state("sensor.calls", "1", { calls: [...calls] }) });
+
+  const again = root(card).querySelector(".fb-inline input");
+  assert.notEqual(again, input);
+  assert.equal(again.value, "Ann");
+  assert.equal(root(card).activeElement, again);
+  assert.equal(again.selectionStart, 2);
+});
+
+test("the focused row keeps the focus when the list is redrawn", () => {
+  const window = load();
+  const calls = [call("1"), call("2", { caller_number: "0309" })];
+  const hass = makeHass({ "sensor.calls": state("sensor.calls", "2", { calls }) });
+  const card = mount(window, { entity: "sensor.calls" }, hass);
+  const second = root(card).querySelectorAll(".fb-main")[1];
+  second.focus();
+  const key = second.closest(".fb-row").dataset.key;
+
+  card.hass = makeHass({ "sensor.calls": state("sensor.calls", "2", { calls: [...calls] }) });
+
+  const active = root(card).activeElement;
+  assert.ok(active && active.classList.contains("fb-main"));
+  assert.equal(active.closest(".fb-row").dataset.key, key);
+});
+
+test("the call duration from the box is shown as minutes and hours", () => {
+  const window = load();
+  const calls = [
+    call("1", { duration: "0:12" }),
+    call("2", { duration: "1:05", caller_number: "0302" }),
+    call("3", { duration: "2:00", caller_number: "0303" }),
+    call("4", { duration: "0:00", caller_number: "0304" }),
+    call("5", { type: "missed", duration: "0:00", caller_number: "0305" }),
+  ];
+  const hass = makeHass({ "sensor.calls": state("sensor.calls", "5", { calls }) });
+  const card = mount(window, { entity: "sensor.calls" }, hass);
+  const metas = [...root(card).querySelectorAll(".fb-meta")].map((m) => m.textContent);
+  assert.equal(metas[0], "01.01.26 10:00·12 min·Phone");
+  assert.equal(metas[1], "01.01.26 10:00·1 h 5 min·Phone");
+  assert.equal(metas[2], "01.01.26 10:00·2 h·Phone");
+  assert.equal(metas[3], "01.01.26 10:00·Phone", "a call of zero minutes shows no duration");
+  assert.ok(!metas[4].includes("min"), metas[4]);
+
+  root(card).querySelector(".fb-main").click();
+  assert.ok(root(card).querySelector(".fb-details").textContent.includes("Duration: 12 min"));
+});
+
+test("the call duration is spelled out in German", () => {
+  const window = load();
+  const hass = makeHass(
+    { "sensor.calls": state("sensor.calls", "1", { calls: [call("1", { duration: "1:05" })] }) },
+    { language: "de", locale: { language: "de" } }
+  );
+  const card = mount(window, { entity: "sensor.calls" }, hass);
+  assert.ok(root(card).querySelector(".fb-meta").textContent.includes("1 Std. 5 Min."));
+});
+
+test("older calls and messages beyond the row limit can be shown", () => {
+  const window = load();
+  const calls = [1, 2, 3, 4].map((i) => call(String(i), { caller_number: `030${i}` }));
+  const card = mount(
+    window,
+    { entity: "sensor.calls", rows: 2 },
+    makeHass({ "sensor.calls": state("sensor.calls", "4", { calls }) })
+  );
+  const visible = () => root(card).querySelectorAll(".fb-row:not(.fb-limit-hidden)").length;
+  const more = () => root(card).querySelector(".fb-more-btn");
+  assert.equal(visible(), 2);
+  assert.equal(more().textContent, "Show 2 more");
+  assert.equal(more().getAttribute("aria-expanded"), "false");
+
+  more().click();
+  assert.equal(visible(), 4);
+  assert.equal(more().textContent, "Show less");
+  assert.equal(root(card).activeElement, more());
+
+  // stays open across a redraw
+  card.hass = makeHass({ "sensor.calls": state("sensor.calls", "4", { calls: [...calls] }) });
+  assert.equal(visible(), 4);
+  more().click();
+  assert.equal(visible(), 2);
+
+  const messages = [1, 2, 3].map((i) => message(i, { number: `030${i}` }));
+  const tam = mount(
+    window,
+    { entity: "sensor.tam", rows: 2 },
+    makeHass({ "sensor.tam": state("sensor.tam", "3", { messages }) })
+  );
+  assert.equal(root(tam).querySelectorAll(".fb-row:not(.fb-limit-hidden)").length, 2);
+  root(tam).querySelector(".fb-more-btn").click();
+  assert.equal(root(tam).querySelectorAll(".fb-row:not(.fb-limit-hidden)").length, 3);
+});
+
+test("no show-more button when everything fits", () => {
+  const window = load();
+  const card = mount(
+    window,
+    { entity: "sensor.calls", rows: 5 },
+    makeHass({ "sensor.calls": state("sensor.calls", "1", { calls: [call("1")] }) })
+  );
+  assert.equal(root(card).querySelector(".fb-more-btn"), null);
+});
+
+test("a recording that cannot be loaded stops the player and says so", async () => {
+  const window = load();
+  const toasts = [];
+  const hass = makeHass({ "sensor.tam": state("sensor.tam", "1", { messages: [message(1)] }) });
+  const card = mount(window, { entity: "sensor.tam" }, hass);
+  card.addEventListener("hass-notification", (event) => toasts.push(event.detail.message));
+
+  root(card).querySelector(".fb-play").click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const player = FakeAudio.instances[0];
+  assert.ok(root(card).querySelector(".fb-row.is-playing"));
+
+  // the stream breaks off: the element reports an error but stays "not paused"
+  player.error = { code: 2, message: "network" };
+  player.dispatchEvent(new Event("error"));
+
+  assert.equal(player.paused, true);
+  assert.equal(root(card).querySelector(".fb-row.is-playing"), null);
+  assert.equal(root(card).querySelector(".fb-play").getAttribute("aria-label"), "Play");
+  assert.equal(toasts.length, 1);
+  assert.match(toasts[0], /Could not load the message: network/);
+
+  // the next try signs the URL again
+  player.error = null;
+  const signs = () => hass.calls.filter((c) => c.ws && c.ws.type === "auth/sign_path").length;
+  const before = signs();
+  root(card).querySelector(".fb-play").click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(signs(), before + 1);
+  assert.equal(player.paused, false);
+});
+
+test("a failing play() resets the row and reports once", async () => {
+  const window = load();
+  // The card's player fails like a browser that cannot decode the file.
+  window.Audio = class extends FakeAudio {
+    async play() {
+      this.paused = false;
+      this.dispatchEvent(new Event("play"));
+      this.error = { code: 4 };
+      this.dispatchEvent(new Event("error"));
+      throw new Error("not supported");
+    }
+  };
+  const toasts = [];
+  const hass = makeHass({ "sensor.tam": state("sensor.tam", "1", { messages: [message(1)] }) });
+  const card = mount(window, { entity: "sensor.tam" }, hass);
+  card.addEventListener("hass-notification", (event) => toasts.push(event.detail.message));
+  root(card).querySelector(".fb-play").click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(root(card).querySelector(".fb-row.is-playing"), null);
+  assert.deepEqual(toasts, ["Could not load the message: not supported"]);
 });
 
 test("known callers cannot be added again and outgoing calls cannot be blocked", () => {

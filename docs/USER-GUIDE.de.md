@@ -502,8 +502,12 @@ erkennt anhand der Entität automatisch, ob es sich um eine Anrufliste
 (`calls`-Attribut), einen Anrufbeantworter (`messages`-Attribut) oder den
 Anrufmonitor (Zustand `idle`/`ringing`/`dialing`/`talking`) handelt, und
 rendert die passende Ansicht. Anrufliste und Anrufbeantworter teilen sich
-dabei denselben Zeilenaufbau (Icon | Name + Datum [· Endgerät nur bei der
-Anrufliste] · Dauer | ggf. Abspielen/Löschen). Bei unbekannten Anrufern
+dabei denselben Zeilenaufbau (Icon | Name + Datum · Dauer [· Endgerät nur bei der
+Anrufliste] | ggf. Abspielen/Löschen). Die Dauer aus der Anrufliste steht als
+„12 Min.“ bzw. „1 Std. 5 Min.“ da (die Box liefert sie als Stunden:Minuten).
+Die Zeile bricht nicht um: Ein langer Gerätename wird gekürzt, in den Details
+steht er vollständig. In einer schmalen Karte rücken Abspielen und Löschen
+unter den Anrufer. Bei unbekannten Anrufern
 erscheint die Rufnummer in Klammern hinter „Unbekannt" (z. B. „Unbekannt
 (030123456)"); ist ein Name bekannt, steht die Rufnummer nur noch in den
 aufklappbaren Details einer Zeile. Aufnahmen spielt die Karte **angemeldet** ab: Die Integration streamt sie
@@ -604,13 +608,13 @@ Fehler als Home-Assistant-Hinweis statt als Dialog.
 |--------|----------|-----------|
 | `entity` | – (Pflichtfeld) | `sensor.*_anrufliste`, `sensor.*_<anrufbeantworter>`, `sensor.*_<telefonbuch>` oder `sensor.*_anrufmonitor` |
 | `title` | Name der Entität | Kartentitel überschreiben |
-| `rows` | 8 | Anrufliste/Anrufbeantworter/Telefonbuch: maximale Anzahl angezeigter Zeilen |
+| `rows` | 8 | Anrufliste/Anrufbeantworter/Telefonbuch: Anzahl angezeigter Zeilen; ältere Anrufe und Nachrichten zeigt „N weitere anzeigen“ unter der Liste |
 | `show_legend` | an | Nur Anrufliste: farbige Legende (Ausgehend/Eingehend/Verpasst) über der Liste |
 | `tam_entity` | – (optional) | Nur Anrufliste: verknüpfter `sensor.*_<anrufbeantworter>` - Anrufe, die dorthin gingen, bekommen Play/Löschen direkt in ihrer Zeile |
 | `show_stats` | an | Nur Anrufliste: Zusammenfassung „Heute: x Anrufe, y verpasst" mit Umschalter auf 7 oder 30 Tage (dann mit einem Balken je Tag) |
 | `show_dial` | an | Anrufliste, Anrufbeantworter, Telefonbuch: „Zurückrufen"-Knöpfe, im Telefonbuch „Anrufen" (über `fritzbox_phone.dial`) |
 | `dial_phone` | – (optional) | Welches Telefon beim Rückruf klingelt (ein Name aus `dial_phones` des Telefone-Sensors); ohne Angabe klingelt das an der Box eingestellte. Im Editor wählbar, sobald der Telefone-Sensor Telefone nennt |
-| `show_manage` | aus | Anrufliste, Anrufbeantworter: Knöpfe „Sperren" (mit Rückfrage, über `fritzbox_phone.block_number`) und „Ins Telefonbuch" (fragt nach dem Namen, über `fritzbox_phone.add_contact`; nur bei Anrufern ohne Namen) |
+| `show_manage` | aus | Anrufliste, Anrufbeantworter: Knöpfe „Sperren" (mit Rückfrage in der Zeile, über `fritzbox_phone.block_number`) und „Ins Telefonbuch" (fragt in der Zeile nach dem Namen, über `fritzbox_phone.add_contact`; nur bei Anrufern ohne Namen) |
 | `tap_action` | `expand` | Anrufliste/Anrufbeantworter: Antippen einer Zeile klappt Details auf (`expand`) oder öffnet die Entität (`more-info`) |
 | `mark_read_on_play` | an | Nur Anrufbeantworter (auch als `tam_entity`): Nachricht beim Abspielen automatisch als gelesen markieren |
 

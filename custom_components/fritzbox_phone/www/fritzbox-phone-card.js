@@ -75,6 +75,9 @@ const TEXTS = {
     d_begin: "Beginn",
     d_end: "Ende",
     d_duration: "Dauer",
+    dur_m: "{m} Min.",
+    dur_h: "{h} Std.",
+    dur_hm: "{h} Std. {m} Min.",
     d_place: "Ort/Land",
     d_own_extension: "Eigene Nebenstelle",
     d_own_number: "Eigene Nummer",
@@ -121,6 +124,9 @@ const TEXTS = {
     block_failed: "Sperren fehlgeschlagen: {error}",
     add_contact: "Ins Telefonbuch",
     contact_prompt: "Name für {number}:",
+    save: "Speichern",
+    show_more: "{n} weitere anzeigen",
+    show_less: "Weniger anzeigen",
     contact_added: "{name} wurde ins Telefonbuch aufgenommen.",
     contact_failed: "Kontakt konnte nicht angelegt werden: {error}",
     search: "Kontakte durchsuchen",
@@ -202,6 +208,9 @@ const TEXTS = {
     d_begin: "Start",
     d_end: "End",
     d_duration: "Duration",
+    dur_m: "{m} min",
+    dur_h: "{h} h",
+    dur_hm: "{h} h {m} min",
     d_place: "Place/country",
     d_own_extension: "Own extension",
     d_own_number: "Own number",
@@ -248,6 +257,9 @@ const TEXTS = {
     block_failed: "Could not block: {error}",
     add_contact: "Add to phonebook",
     contact_prompt: "Name for {number}:",
+    save: "Save",
+    show_more: "Show {n} more",
+    show_less: "Show less",
     contact_added: "{name} was added to the phonebook.",
     contact_failed: "Could not create the contact: {error}",
     search: "Search contacts",
@@ -383,9 +395,12 @@ const STYLE_CSS = `
   .fb-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fb-row.is-new .fb-name { font-weight: 700; }
   .fb-meta {
-    font-size: 11.5px; color: var(--secondary-text-color); display: flex; flex-wrap: wrap;
-    column-gap: 6px; margin-top: 1px; font-variant-numeric: tabular-nums;
+    font-size: 11.5px; color: var(--secondary-text-color); display: flex; flex-wrap: nowrap;
+    column-gap: 6px; margin-top: 1px; font-variant-numeric: tabular-nums; min-width: 0;
+    white-space: nowrap;
   }
+  .fb-meta > span { flex: 0 0 auto; }
+  .fb-meta > .fb-meta-shrink { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
   .fb-spam-badge {
     flex-shrink: 0; display: inline-flex; align-items: center;
@@ -536,7 +551,54 @@ const STYLE_CSS = `
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     font-size: 11.5px; color: var(--secondary-text-color); font-variant-numeric: tabular-nums;
   }
-  .fb-number-line .fb-link-btn { margin-top: 0; padding: 2px 8px; }
+  .fb-number-line .fb-link-btn { margin-top: 0; padding: 2px 8px; flex-shrink: 0; }
+  .fb-number-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .fb-btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .fb-btn-row .fb-link-btn { margin-top: 0; }
+  .fb-inline {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px;
+    padding: 8px; border-radius: 8px; line-height: 1.4;
+    background: var(--secondary-background-color); color: var(--primary-text-color);
+  }
+  .fb-inline-text { flex: 1 1 100%; }
+  .fb-inline input {
+    flex: 1 1 140px; min-width: 0; box-sizing: border-box; font: inherit; font-size: 13px;
+    padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color);
+    background: var(--card-background-color); color: var(--primary-text-color);
+  }
+  .fb-inline-buttons { display: flex; gap: 6px; margin-left: auto; }
+  .fb-inline button {
+    font: inherit; font-size: 12px; font-weight: 600; border: none; border-radius: 6px;
+    padding: 6px 10px; cursor: pointer; background: transparent; color: var(--primary-text-color);
+  }
+  .fb-inline button:disabled { opacity: .5; cursor: default; }
+  .fb-inline .fb-inline-ok {
+    background: var(--primary-color); color: var(--text-primary-color, #fff);
+  }
+  .fb-inline .fb-inline-ok.fb-danger {
+    background: color-mix(in srgb, var(--error-color, #e05a5a) 78%, #000);
+  }
+
+  .fb-more-btn {
+    display: block; margin: 6px auto 0; font: inherit; font-size: 12px; font-weight: 600;
+    border: none; border-radius: 999px; padding: 6px 12px; cursor: pointer; background: none;
+    color: color-mix(in srgb, var(--primary-color) 55%, var(--primary-text-color, #000));
+  }
+  .fb-more-btn:hover { background: var(--secondary-background-color); }
+
+  /* Narrow cards (phone, sections column): the play and delete buttons of a
+     message move below the caller, so the name keeps the full width. */
+  ha-card { container-type: inline-size; }
+  @container (max-width: 360px) {
+    .fb-row-end { display: contents; }
+    .fb-vm .fb-actions { grid-column: 2; grid-row: 2; justify-self: start; margin-top: 2px; }
+    .fb-vm .fb-chevron { grid-column: 3; grid-row: 1; }
+    /* The phonebook's call button keeps its icon and accessible name only,
+       so the number itself is not cut. */
+    .fb-number-line .fb-link-btn > span { display: none; }
+    .fb-number-line .fb-link-btn { padding: 4px 8px; }
+  }
   .fb-pill-quiet {
     color: var(--secondary-text-color); background: var(--secondary-background-color);
   }
@@ -595,6 +657,26 @@ function parseCallDurationMinutes(value) {
   const m = /^(\d+):(\d{2})$/.exec(value || "");
   if (!m) return null;
   return Number(m[1]) * 60 + Number(m[2]);
+}
+
+// "0:12" from the box reads like 12 seconds but is 12 minutes; spell it out.
+// Anything not in the hh:mm form is shown as it came.
+function formatCallDuration(t, value) {
+  const minutes = parseCallDurationMinutes(value);
+  if (minutes == null) return value || null;
+  if (minutes === 0) return null;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return t("dur_m", { m });
+  if (!m) return t("dur_h", { h });
+  return t("dur_hm", { h, m });
+}
+
+// The call list's Duration is hh:mm; a message from the answering machine
+// merged into the list keeps its own field as it is.
+function callDurationText(t, call) {
+  if (call.type === "missed") return null;
+  return call.tam_entry ? call.duration || null : formatCallDuration(t, call.duration);
 }
 
 function callEndTime(call) {
@@ -692,14 +774,31 @@ function textSpan(text) {
   return span;
 }
 
+// One line of small facts ("today 10:30 · Kitchen · 12 min"). It never wraps:
+// a part given as { text, shrink: true } (a device or place name of any
+// length) is cut with an ellipsis instead, so date and duration stay readable
+// in a narrow card. The details below the row have everything in full.
 function metaLine(parts) {
   const meta = document.createElement("div");
   meta.className = "fb-meta";
-  parts.filter(Boolean).forEach((part, index) => {
-    if (index > 0) meta.appendChild(textSpan("·"));
-    meta.appendChild(textSpan(part));
-  });
+  parts
+    .map((part) => (part && typeof part === "object" ? part : { text: part }))
+    .filter((part) => part.text)
+    .forEach((part, index) => {
+      if (index > 0) {
+        const sep = textSpan("·");
+        sep.setAttribute("aria-hidden", "true");
+        meta.appendChild(sep);
+      }
+      const span = textSpan(part.text);
+      if (part.shrink) span.className = "fb-meta-shrink";
+      meta.appendChild(span);
+    });
   return meta;
+}
+
+function childWithClass(parent, className) {
+  return parent ? [...parent.children].find((el) => el.classList.contains(className)) || null : null;
 }
 
 function isUnavailable(stateObj) {
@@ -782,7 +881,8 @@ function callDetails(t, call, tamMessage) {
   if (call.type !== "missed") {
     const end = callEndTime(call);
     if (end) items.push([t("d_end"), formatDateObj(end, t)]);
-    if (call.duration) items.push([t("d_duration"), call.duration]);
+    const duration = callDurationText(t, call);
+    if (duration) items.push([t("d_duration"), duration]);
   }
   if (call.area_name) items.push([t("d_place"), call.area_name]);
   if (call.type === "outgoing") {
@@ -868,7 +968,17 @@ class FritzboxPhoneCard extends HTMLElement {
     // need the box are disabled for them.
     this._offline = new Set();
     // What the user is doing, kept across redraws (see _render).
-    this._ui = { expanded: new Set(), confirming: new Set(), deleting: new Set(), filters: null };
+    this._ui = {
+      expanded: new Set(),
+      confirming: new Set(),
+      deleting: new Set(),
+      filters: null,
+      // Lists opened up past the `rows` limit, by list key.
+      showAll: new Set(),
+      // An open "add to phonebook" or "block" question, by row key:
+      // { kind: "contact" | "block", value }.
+      inline: new Map(),
+    };
     this._search = "";
     // Audio lives outside the DOM so a redraw cannot interrupt it.
     this._players = new Map();
@@ -1023,6 +1133,7 @@ class FritzboxPhoneCard extends HTMLElement {
     this._scheduleMidnightRefresh();
     this._rows = new Map();
 
+    const focus = this._focusInfo();
     this.shadowRoot.replaceChildren();
     const style = document.createElement("style");
     style.textContent = STYLE_CSS;
@@ -1104,6 +1215,40 @@ class FritzboxPhoneCard extends HTMLElement {
     }
     card.appendChild(content);
     this.shadowRoot.appendChild(card);
+    this._restoreFocus(focus);
+  }
+
+  // A redraw replaces every element. Remember which control of which row had
+  // the focus (and the caret in a text field) so keyboard users and someone
+  // typing a name do not lose their place when a new call comes in.
+  _focusInfo() {
+    const active = this.shadowRoot && this.shadowRoot.activeElement;
+    const row = active && active.closest(".fb-row");
+    if (!row || !row.dataset.key) return null;
+    let selector = ".fb-main";
+    if (active.matches(".fb-inline input")) selector = ".fb-inline input";
+    else if (active.closest(".fb-inline")) selector = ".fb-inline button";
+    else if (active.dataset.inline) selector = `[data-inline="${active.dataset.inline}"]`;
+    else if (active.classList.contains("fb-play")) selector = ".fb-play";
+    else if (active.classList.contains("fb-del")) selector = ".fb-del";
+    else if (active.classList.contains("fb-link-btn")) selector = ".fb-btn-row .fb-link-btn";
+    return {
+      key: row.dataset.key,
+      selector,
+      caret: typeof active.selectionStart === "number" ? active.selectionStart : null,
+    };
+  }
+
+  _restoreFocus(info) {
+    if (!info) return;
+    const row = [...this.shadowRoot.querySelectorAll(".fb-row")].find((r) => r.dataset.key === info.key);
+    if (!row) return;
+    const target = row.querySelector(info.selector) || row.querySelector(".fb-main");
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    if (info.caret != null && typeof target.setSelectionRange === "function") {
+      target.setSelectionRange(info.caret, info.caret);
+    }
   }
 
   // Privacy mode: names and numbers are replaced by dots until a row is
@@ -1272,67 +1417,146 @@ class FritzboxPhoneCard extends HTMLElement {
     return button;
   }
 
-  // "Block" and "Add to phonebook" for a number in a call or a message. Both
-  // are opt-in (`show_manage`): blocking a number is not something to hand
-  // out by default.
-  _buildManageButtons(number, entityId, item, outgoing) {
+  // The buttons under an opened call or message: call back, and - opt-in
+  // (`show_manage`), since blocking a number is not something to hand out by
+  // default - "Add to phonebook" and "Block". Those two ask inside the row
+  // (no browser dialog, which cannot be themed and may not show in the
+  // companion apps); an open question survives a redraw.
+  _appendRowButtons(details, { key, entityId, number, item, outgoing, dial, dialLabel, manage }) {
     const t = this._t;
-    const make = (icon, labelKey, run) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "fb-link-btn";
-      button.appendChild(haIcon(icon));
-      button.appendChild(textSpan(t(labelKey)));
-      button.setAttribute("aria-label", `${t(labelKey)}: ${number}`);
-      if (this._offline.has(entityId)) {
-        button.disabled = true;
-        button.title = t("offline_action");
-      }
-      button.addEventListener("click", async (event) => {
-        event.stopPropagation();
-        button.disabled = true;
-        try {
-          await run();
-        } finally {
-          button.disabled = false;
+    const bar = document.createElement("div");
+    bar.className = "fb-btn-row";
+    if (dial) bar.appendChild(this._buildDialButton(number, entityId, dialLabel));
+    if (manage) {
+      const make = (icon, labelKey, kind) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "fb-link-btn";
+        button.dataset.inline = kind;
+        button.appendChild(haIcon(icon));
+        button.appendChild(textSpan(t(labelKey)));
+        button.setAttribute("aria-label", `${t(labelKey)}: ${number}`);
+        if (this._offline.has(entityId)) {
+          button.disabled = true;
+          button.title = t("offline_action");
         }
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const open = this._ui.inline.get(key);
+          if (open && open.kind === kind) {
+            this._closeInline(details, key, button);
+            return;
+          }
+          this._ui.inline.set(key, { kind, value: kind === "contact" ? item.reverse_name || "" : "" });
+          this._showInline(details, key, number, entityId, true);
+        });
+        return button;
+      };
+      if (!item.name) bar.appendChild(make("mdi:account-plus", "add_contact", "contact"));
+      if (!outgoing) bar.appendChild(make("mdi:phone-off", "block", "block"));
+    }
+    if (bar.childElementCount > 0) details.appendChild(bar);
+    if (manage && this._ui.inline.has(key) && !this._offline.has(entityId)) {
+      this._showInline(details, key, number, entityId, false);
+    } else {
+      this._ui.inline.delete(key);
+    }
+  }
+
+  _closeInline(details, key, focusTo) {
+    this._ui.inline.delete(key);
+    const panel = childWithClass(details, "fb-inline");
+    if (panel) panel.remove();
+    if (focusTo) focusTo.focus();
+  }
+
+  _showInline(details, key, number, entityId, focus) {
+    const t = this._t;
+    const state = this._ui.inline.get(key);
+    const old = childWithClass(details, "fb-inline");
+    if (old) old.remove();
+    const opener = details.querySelector(`.fb-btn-row [data-inline="${state.kind}"]`);
+    const isContact = state.kind === "contact";
+
+    const panel = document.createElement("div");
+    panel.className = "fb-inline";
+    panel.setAttribute("role", "group");
+    const question = isContact ? t("contact_prompt", { number }) : t("confirm_block", { number });
+    panel.setAttribute("aria-label", question);
+    panel.addEventListener("click", (event) => event.stopPropagation());
+
+    let input = null;
+    if (isContact) {
+      const label = document.createElement("label");
+      label.className = "fb-inline-text";
+      label.textContent = question;
+      input = document.createElement("input");
+      input.type = "text";
+      input.maxLength = 64;
+      input.autocomplete = "off";
+      input.value = state.value;
+      input.setAttribute("aria-label", question);
+      input.addEventListener("input", () => {
+        state.value = input.value;
       });
-      return button;
-    };
-    const target = () => {
+      panel.append(label, input);
+    } else {
+      panel.appendChild(Object.assign(textSpan(question), { className: "fb-inline-text" }));
+    }
+
+    const buttons = document.createElement("span");
+    buttons.className = "fb-inline-buttons";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = t("cancel");
+    const ok = document.createElement("button");
+    ok.type = "button";
+    ok.className = isContact ? "fb-inline-ok" : "fb-inline-ok fb-danger";
+    ok.textContent = isContact ? t("save") : t("block");
+    buttons.append(cancel, ok);
+    panel.appendChild(buttons);
+
+    cancel.addEventListener("click", () => this._closeInline(details, key, opener));
+    panel.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        // Close the question only, not a dialog the card may sit in.
+        event.stopPropagation();
+        this._closeInline(details, key, opener);
+      } else if (event.key === "Enter" && event.target === input) {
+        event.preventDefault();
+        ok.click();
+      }
+    });
+    ok.addEventListener("click", async () => {
       const deviceId = this._deviceId(entityId);
-      return deviceId ? { device_id: deviceId } : undefined;
-    };
-    const buttons = [];
-    if (!item.name) {
-      buttons.push(
-        make("mdi:account-plus", "add_contact", async () => {
-          const answer = window.prompt(t("contact_prompt", { number }), item.reverse_name || "");
-          const name = answer && answer.trim();
-          if (!name) return;
-          try {
-            await this._hass.callService("fritzbox_phone", "add_contact", { number, name }, target());
-            this._toast(t("contact_added", { name }));
-          } catch (err) {
-            this._toast(t("contact_failed", { error: (err && err.message) || err }));
-          }
-        })
-      );
-    }
-    if (!outgoing) {
-      buttons.push(
-        make("mdi:phone-off", "block", async () => {
-          if (!window.confirm(t("confirm_block", { number }))) return;
-          try {
-            await this._hass.callService("fritzbox_phone", "block_number", { number }, target());
-            this._toast(t("blocked", { number }));
-          } catch (err) {
-            this._toast(t("block_failed", { error: (err && err.message) || err }));
-          }
-        })
-      );
-    }
-    return buttons;
+      const target = deviceId ? { device_id: deviceId } : undefined;
+      const name = input ? input.value.trim() : "";
+      if (input && !name) {
+        input.focus();
+        return;
+      }
+      ok.disabled = true;
+      cancel.disabled = true;
+      try {
+        if (isContact) {
+          await this._hass.callService("fritzbox_phone", "add_contact", { number, name }, target);
+          this._toast(t("contact_added", { name }));
+        } else {
+          await this._hass.callService("fritzbox_phone", "block_number", { number }, target);
+          this._toast(t("blocked", { number }));
+        }
+        this._closeInline(details, key, opener);
+      } catch (err) {
+        const error = (err && err.message) || err;
+        this._toast(t(isContact ? "contact_failed" : "block_failed", { error }));
+        ok.disabled = false;
+        cancel.disabled = false;
+      }
+    });
+
+    details.appendChild(panel);
+    // Blocking is the risky answer: start on "Cancel".
+    if (focus) (input || cancel).focus();
   }
 
   // ------------------------------------------------------------------
@@ -1386,7 +1610,12 @@ class FritzboxPhoneCard extends HTMLElement {
         const timeRange =
           startDt && endDt ? `${formatClockTime(startDt)}–${formatClockTime(endDt)}` : null;
         main.appendChild(
-          metaLine([timeRange, attrs.phone, attrs.area_name, attrs.duration_formatted])
+          metaLine([
+            timeRange,
+            { text: attrs.phone, shrink: true },
+            { text: attrs.area_name, shrink: true },
+            attrs.duration_formatted,
+          ])
         );
       }
 
@@ -1439,9 +1668,16 @@ class FritzboxPhoneCard extends HTMLElement {
     stateLine.textContent = t(`cm_${state}`);
     main.appendChild(stateLine);
 
-    const meta = metaLine([attrs.phone, attrs.area_name].filter(Boolean));
+    const meta = metaLine([
+      { text: attrs.phone, shrink: true },
+      { text: attrs.area_name, shrink: true },
+    ]);
     if (timestampKey && attrs[timestampKey]) {
-      if (meta.childElementCount > 0) meta.appendChild(textSpan("·"));
+      if (meta.childElementCount > 0) {
+        const sep = textSpan("·");
+        sep.setAttribute("aria-hidden", "true");
+        meta.appendChild(sep);
+      }
       const timerSpan = document.createElement("span");
       timerSpan.className = "fb-cm-timer";
       meta.appendChild(timerSpan);
@@ -1590,6 +1826,7 @@ class FritzboxPhoneCard extends HTMLElement {
 
     const list = document.createElement("div");
     list.className = "fb-list";
+    list.dataset.listKey = `calls|${entityId}`;
 
     if (this._config.show_stats !== false) {
       const stats = this._buildStats(calls);
@@ -1636,6 +1873,7 @@ class FritzboxPhoneCard extends HTMLElement {
             caller_number: message.number,
             is_answering_machine: true,
             is_spam: message.is_spam,
+            tam_entry: true,
           },
           entityId,
           tamContext.entityId,
@@ -1694,8 +1932,9 @@ class FritzboxPhoneCard extends HTMLElement {
     main.appendChild(
       metaLine([
         formatDatum(call.date, t),
-        call.device,
-        call.type !== "missed" ? call.duration : null,
+        callDurationText(t, call),
+        // Last, so a long device name is what gets cut.
+        { text: call.device, shrink: true },
       ])
     );
     row.appendChild(main);
@@ -1718,15 +1957,17 @@ class FritzboxPhoneCard extends HTMLElement {
       ? buildDetails([])
       : buildDetails(callDetails(t, call, tamMessage));
     const number = dialableNumber(callNumber(call));
-    if (!masked && this._config.show_dial !== false && number && !call.is_fax) {
-      details.appendChild(
-        this._buildDialButton(number, entityId, call.type === "outgoing" ? "redial" : "callback")
-      );
-    }
-    if (!masked && this._config.show_manage === true && number && !call.is_fax) {
-      for (const button of this._buildManageButtons(number, entityId, call, call.type === "outgoing")) {
-        details.appendChild(button);
-      }
+    if (!masked && number && !call.is_fax) {
+      this._appendRowButtons(details, {
+        key,
+        entityId,
+        number,
+        item: call,
+        outgoing: call.type === "outgoing",
+        dial: this._config.show_dial !== false,
+        dialLabel: call.type === "outgoing" ? "redial" : "callback",
+        manage: this._config.show_manage === true,
+      });
     }
     row.appendChild(details);
     return row;
@@ -1738,15 +1979,46 @@ class FritzboxPhoneCard extends HTMLElement {
   // hiding whatever happened to be in the first `rows` unfiltered rows.
   _applyCallFilter(list, activeTypes) {
     const rows = Array.from(list.querySelectorAll(".fb-row"));
-    const limit = this._config.rows;
-    let shown = 0;
-    for (const row of rows) {
-      const withinLimit = activeTypes.has(row.dataset.type) && shown < limit;
-      row.classList.toggle("fb-limit-hidden", !withinLimit);
-      if (withinLimit) shown++;
-    }
+    const shown = this._applyRowLimit(list, rows.filter((row) => activeTypes.has(row.dataset.type)), rows, () =>
+      this._applyCallFilter(list, activeTypes)
+    );
     const emptyMsg = list.querySelector(".fb-filter-empty");
     if (emptyMsg) emptyMsg.style.display = shown === 0 && rows.length > 0 ? "block" : "none";
+  }
+
+  // Shows the first `rows` of `candidates` (all of them once the list was
+  // opened up) and hides every other row. Below the list a button says how
+  // many more there are, so older entries stay reachable from the card.
+  // Returns how many rows are visible.
+  _applyRowLimit(list, candidates, allRows, reapply) {
+    const listKey = list.dataset.listKey;
+    const showAll = this._ui.showAll.has(listKey);
+    const limit = showAll ? Infinity : this._config.rows;
+    const visible = new Set(candidates.slice(0, limit));
+    for (const row of allRows) row.classList.toggle("fb-limit-hidden", !visible.has(row));
+
+    const hidden = candidates.length - visible.size;
+    let button = childWithClass(list.parentElement, "fb-more-btn");
+    if (!showAll && hidden === 0) {
+      if (button) button.remove();
+      return visible.size;
+    }
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "fb-more-btn";
+      list.after(button);
+    }
+    button.textContent = showAll ? this._t("show_less") : this._t("show_more", { n: hidden });
+    button.setAttribute("aria-expanded", String(showAll));
+    button.onclick = () => {
+      if (this._ui.showAll.has(listKey)) this._ui.showAll.delete(listKey);
+      else this._ui.showAll.add(listKey);
+      reapply();
+      const again = childWithClass(list.parentElement, "fb-more-btn");
+      if (again) again.focus();
+    };
+    return visible.size;
   }
 
   _buildLegend(activeTypes, onChange, includeAb) {
@@ -1808,18 +2080,21 @@ class FritzboxPhoneCard extends HTMLElement {
   _buildMessagesList(messages, entityId) {
     const t = this._t;
     this._pruneMessageState(messages, entityId);
-    const rows = messages.slice(0, this._config.rows);
+    const body = document.createElement("div");
     const list = document.createElement("div");
     list.className = "fb-list";
+    list.dataset.listKey = `messages|${entityId}`;
+    body.appendChild(list);
 
-    if (rows.length === 0) {
+    if (messages.length === 0) {
       list.appendChild(emptyNotice(t("no_messages")));
-      return list;
+      return body;
     }
-    for (const message of rows) {
-      list.appendChild(this._buildMessageRow(message, entityId));
-    }
-    return list;
+    const rows = messages.map((message) => this._buildMessageRow(message, entityId));
+    for (const row of rows) list.appendChild(row);
+    const apply = () => this._applyRowLimit(list, rows, rows, apply);
+    apply();
+    return body;
   }
 
   _buildMessageRow(message, entityId) {
@@ -1853,13 +2128,17 @@ class FritzboxPhoneCard extends HTMLElement {
     this._appendTamActions(row, entityId, message, key);
     const details = masked ? buildDetails([]) : buildDetails(messageDetails(t, message));
     const number = dialableNumber(message.number);
-    if (!masked && this._config.show_dial !== false && number) {
-      details.appendChild(this._buildDialButton(number, entityId));
-    }
-    if (!masked && this._config.show_manage === true && number) {
-      for (const button of this._buildManageButtons(number, entityId, message, false)) {
-        details.appendChild(button);
-      }
+    if (!masked && number) {
+      this._appendRowButtons(details, {
+        key,
+        entityId,
+        number,
+        item: message,
+        outgoing: false,
+        dial: this._config.show_dial !== false,
+        dialLabel: "callback",
+        manage: this._config.show_manage === true,
+      });
     }
     row.appendChild(details);
     return row;
@@ -1873,6 +2152,18 @@ class FritzboxPhoneCard extends HTMLElement {
       for (const name of ["play", "pause", "ended", "timeupdate", "loadedmetadata"]) {
         player.addEventListener(name, () => this._syncPlayerUi(key));
       }
+      // A recording that cannot be loaded (box gone, session expired) leaves
+      // the element "not paused" for good. Stop it, sign the URL again on the
+      // next try, and say so - unless play() itself failed, which reports it.
+      player.addEventListener("error", () => {
+        player._signedAt = 0;
+        if (!player.paused) player.pause();
+        if (!player._starting) {
+          const err = player.error;
+          this._toast(this._t("err_load", { error: (err && (err.message || `code ${err.code}`)) || "?" }));
+        }
+        this._syncPlayerUi(key);
+      });
       this._players.set(key, player);
     }
     return player;
@@ -1886,7 +2177,7 @@ class FritzboxPhoneCard extends HTMLElement {
 
   _applyPlayerUi(row, player) {
     const t = this._t;
-    const playing = !player.paused && !player.ended;
+    const playing = !player.paused && !player.ended && !player.error;
     row.classList.toggle("is-playing", playing);
     const percent = player.duration ? (player.currentTime / player.duration) * 100 : 0;
     const bar = row.querySelector(".fb-progress > span");
@@ -2033,7 +2324,7 @@ class FritzboxPhoneCard extends HTMLElement {
   async _handlePlay(entityId, message, key, playBtn) {
     const t = this._t;
     const player = this._getPlayer(key);
-    if (!player.paused) {
+    if (!player.paused && !player.error) {
       player.pause();
       return;
     }
@@ -2045,6 +2336,7 @@ class FritzboxPhoneCard extends HTMLElement {
       if (other !== player) other.pause();
     }
     playBtn.disabled = true;
+    player._starting = true;
     try {
       // The recording is streamed from the box by the integration, behind
       // Home Assistant's login. A plain <audio> element cannot send the
@@ -2078,8 +2370,12 @@ class FritzboxPhoneCard extends HTMLElement {
           });
       }
     } catch (err) {
+      player._signedAt = 0;
+      if (!player.paused) player.pause();
+      this._syncPlayerUi(key);
       this._toast(t("err_load", { error: (err && err.message) || err }));
     } finally {
+      player._starting = false;
       playBtn.disabled = false;
     }
   }
@@ -2220,7 +2516,9 @@ class FritzboxPhoneCard extends HTMLElement {
     for (const entry of masked ? [] : contact.numbers) {
       const line = document.createElement("div");
       line.className = "fb-number-line";
-      line.appendChild(textSpan(entry.type ? `${entry.type}: ${entry.number}` : entry.number));
+      const text = textSpan(entry.type ? `${entry.type}: ${entry.number}` : entry.number);
+      text.className = "fb-number-text";
+      line.appendChild(text);
       const dialable = dialableNumber(entry.number);
       if (this._config.show_dial !== false && dialable) {
         line.appendChild(this._buildDialButton(dialable, entityId, "call"));

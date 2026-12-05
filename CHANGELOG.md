@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
+## Unveröffentlicht
+
+### Behoben
+
+- Karte: Die Gesprächsdauer der Anrufliste stand roh im Format der Box da. „0:12“ sah nach 12 Sekunden aus, waren aber 12 Minuten. Sie steht jetzt als „12 Min.“ bzw. „1 Std. 5 Min.“ da.
+- Karte: Ließ sich eine Aufnahme nicht laden, blieb die Zeile auf „spielt“ stehen. Die Wiedergabe stoppt jetzt, die Karte meldet den Fehler, und der nächste Versuch holt eine neue Adresse.
+- Karte: Anrufe und Nachrichten über die eingestellte Zeilenzahl hinaus waren nicht erreichbar (die Pille konnte „10 neu“ zeigen, während nur 8 Nachrichten zu sehen waren). Ein Knopf „N weitere anzeigen“ unter der Liste zeigt sie.
+- Karte: „Sperren“ und „Ins Telefonbuch“ fragen jetzt direkt in der Zeile statt über Browser-Dialoge, die sich nicht dem Design anpassen und in den Companion-Apps womöglich fehlen. Die Rückfrage zum Sperren beginnt auf „Abbrechen“.
+- Karte: In schmalen Karten brach die Infozeile mitten in den Angaben um und Telefonnummern wurden getrennt. Die Zeile bleibt jetzt einzeilig (ein langer Gerätename wird gekürzt), Abspielen und Löschen rücken unter den Anrufer, und im Telefonbuch zeigt „Anrufen“ nur das Symbol.
+- Karte: Kam beim Bedienen per Tastatur oder beim Tippen eines Namens ein Update von Home Assistant, ging der Fokus verloren. Er bleibt jetzt auf demselben Element, im Eingabefeld samt Cursor.
+
 ## 2.7.1 – 2026-12-01
 
 ### Behoben
