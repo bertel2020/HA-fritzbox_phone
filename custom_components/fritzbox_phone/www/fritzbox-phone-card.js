@@ -70,6 +70,7 @@ const TEXTS = {
     period_week: "7 Tage",
     period_month: "30 Tage",
     bar_title: "{date}: {calls} Anrufe, {missed} verpasst",
+    bar_title_one: "{date}: 1 Anruf, {missed} verpasst",
     d_call_type: "Anruftyp",
     d_number: "Rufnummer",
     d_begin: "Beginn",
@@ -134,6 +135,7 @@ const TEXTS = {
     no_matches: "Keine Treffer",
     more_contacts: "{n} weitere - die Suche eingrenzen",
     contacts_count: "{n} Kontakte",
+    contacts_count_one: "1 Kontakt",
     card_name: "FRITZ!Box Anrufliste / Anrufbeantworter / Telefonbuch / Anrufmonitor",
     card_description:
       "Zeigt Anrufliste, Anrufbeantworter-Nachrichten, Telefonbuch oder den aktiven Anruf einer fritzbox_phone-Entität, inkl. Abspielen, Löschen und Rückruf.",
@@ -141,7 +143,7 @@ const TEXTS = {
     e_title: "Titel (optional, Standard: Name der Entität)",
     e_rows: "Anzahl Zeilen",
     e_show_legend: "Filter-Legende anzeigen",
-    e_show_stats: "Tageszusammenfassung anzeigen",
+    e_show_stats: "Zusammenfassung anzeigen (heute, 7 oder 30 Tage)",
     e_show_dial: "Anruf-Knöpfe anzeigen",
     e_dial_phone: "Telefon für Rückrufe",
     e_dial_phone_box: "Wie an der Box eingestellt",
@@ -203,6 +205,7 @@ const TEXTS = {
     period_week: "7 days",
     period_month: "30 days",
     bar_title: "{date}: {calls} calls, {missed} missed",
+    bar_title_one: "{date}: 1 call, {missed} missed",
     d_call_type: "Call type",
     d_number: "Phone number",
     d_begin: "Start",
@@ -267,6 +270,7 @@ const TEXTS = {
     no_matches: "No matches",
     more_contacts: "{n} more - narrow the search",
     contacts_count: "{n} contacts",
+    contacts_count_one: "1 contact",
     card_name: "FRITZ!Box call list / answering machine / phonebook / call monitor",
     card_description:
       "Shows the call list, answering machine messages, phonebook or the active call of a fritzbox_phone entity, with play, delete and call back.",
@@ -274,7 +278,7 @@ const TEXTS = {
     e_title: "Title (optional, default: entity name)",
     e_rows: "Number of rows",
     e_show_legend: "Show filter legend",
-    e_show_stats: "Show today's summary",
+    e_show_stats: "Show the summary (today, 7 or 30 days)",
     e_show_dial: "Show call buttons",
     e_dial_phone: "Phone for call backs",
     e_dial_phone_box: "As set on the box",
@@ -438,7 +442,7 @@ const STYLE_CSS = `
   .fb-confirm {
     grid-column: 1 / -1; display: none; align-items: center; justify-content: space-between;
     gap: 8px; padding: 6px 8px; margin-top: 2px; border-radius: 8px;
-    background: rgba(224, 90, 90, .15); font-size: 11.5px;
+    background: color-mix(in srgb, var(--error-color, #e05a5a) 15%, transparent); font-size: 11.5px;
   }
   .fb-row.is-confirming .fb-confirm { display: flex; }
   .fb-confirm button {
@@ -447,7 +451,8 @@ const STYLE_CSS = `
   }
   .fb-confirm .fb-confirm-no { background: transparent; color: var(--primary-text-color); }
   .fb-confirm .fb-confirm-yes {
-    background: color-mix(in srgb, var(--error-color, #e05a5a) 78%, #000); color: #fff;
+    background: color-mix(in srgb, var(--error-color, #e05a5a) 78%, #000);
+    color: var(--text-primary-color, #fff);
   }
 
   .fb-chevron {
@@ -481,9 +486,9 @@ const STYLE_CSS = `
   .fb-cm-idle { padding: 0 2px; }
   .fb-cm-idle .fb-cm-icon { width: 36px; height: 36px; }
   .fb-cm-icon ha-icon { --mdc-icon-size: 22px; }
-  .fb-cm-icon.fb-cm-ringing { color: var(--error-color, #f2585a); animation: fb-cm-pulse 1.1s ease-in-out infinite; }
-  .fb-cm-icon.fb-cm-dialing { color: var(--info-color, #4f9dff); }
-  .fb-cm-icon.fb-cm-talking { color: var(--success-color, #3ddc84); }
+  .fb-cm-icon.fb-cm-ringing { color: var(--fb-c-miss); animation: fb-cm-pulse 1.1s ease-in-out infinite; }
+  .fb-cm-icon.fb-cm-dialing { color: var(--fb-c-in); }
+  .fb-cm-icon.fb-cm-talking { color: var(--fb-c-out); }
   @keyframes fb-cm-pulse {
     0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--error-color, #f2585a) 45%, transparent); }
     50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--error-color, #f2585a) 0%, transparent); }
@@ -495,9 +500,10 @@ const STYLE_CSS = `
   .fb-cm-state {
     font-size: 12px; font-weight: 600; margin-top: 1px;
   }
-  .fb-cm-state.fb-cm-state-ringing { color: var(--error-color, #f2585a); }
-  .fb-cm-state.fb-cm-state-dialing { color: var(--info-color, #4f9dff); }
-  .fb-cm-state.fb-cm-state-talking { color: var(--success-color, #3ddc84); }
+  /* Small text: the same mixed colors as the list keep it readable. */
+  .fb-cm-state.fb-cm-state-ringing { color: var(--fb-c-miss); }
+  .fb-cm-state.fb-cm-state-dialing { color: var(--fb-c-in); }
+  .fb-cm-state.fb-cm-state-talking { color: var(--fb-c-out); }
   .fb-vip-badge {
     flex-shrink: 0; display: inline-flex; align-items: center;
     font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
@@ -1020,6 +1026,10 @@ class FritzboxPhoneCard extends HTMLElement {
       privacy: "auto",
       ...config,
     };
+    // A typed-in or YAML value like "abc" or 0 would empty the lists
+    // silently; fall back to the default and keep it within the editor's range.
+    const rows = Math.round(Number(this._config.rows));
+    this._config.rows = Number.isFinite(rows) && rows >= 1 ? Math.min(rows, 50) : DEFAULT_ROWS;
     this._lastStateObj = undefined;
     this._render();
   }
@@ -1184,13 +1194,15 @@ class FritzboxPhoneCard extends HTMLElement {
       const messages = kind === "messages" ? attrs.messages : tamContext.messages;
       const newCount = messages.filter((m) => m.new).length;
       const pill = document.createElement("span");
-      pill.className = "fb-pill";
+      // Orange only while something waits to be listened to.
+      pill.className = newCount > 0 ? "fb-pill" : "fb-pill fb-pill-quiet";
       pill.textContent = newCount > 0 ? t("n_new", { n: newCount }) : t("all_read");
       header.appendChild(pill);
     } else if (!unavailable && kind === "phonebook") {
       const pill = document.createElement("span");
       pill.className = "fb-pill fb-pill-quiet";
-      pill.textContent = t("contacts_count", { n: attrs.contacts.length });
+      const count = attrs.contacts.length;
+      pill.textContent = count === 1 ? t("contacts_count_one") : t("contacts_count", { n: count });
       header.appendChild(pill);
     }
     card.appendChild(header);
@@ -1792,7 +1804,7 @@ class FritzboxPhoneCard extends HTMLElement {
         bar.className = day.calls ? "fb-bar" : "fb-bar fb-bar-empty";
         bar.style.height = day.calls ? `${Math.round((day.calls / peak) * 100)}%` : "";
         const date = new Date(first.getFullYear(), first.getMonth(), first.getDate() + 30 - days + i);
-        bar.title = t("bar_title", {
+        bar.title = t(day.calls === 1 ? "bar_title_one" : "bar_title", {
           date: date.toLocaleDateString(t.lang, { day: "numeric", month: "numeric" }),
           calls: day.calls,
           missed: day.missed,
@@ -2201,7 +2213,6 @@ class FritzboxPhoneCard extends HTMLElement {
           : t("play");
       playBtn.setAttribute("aria-label", label);
       playBtn.title = label;
-      playBtn.setAttribute("aria-pressed", String(playing));
     }
   }
 
@@ -2304,7 +2315,8 @@ class FritzboxPhoneCard extends HTMLElement {
     delBtn.addEventListener("click", () => {
       row.classList.add("is-confirming");
       this._ui.confirming.add(key);
-      yes.focus();
+      // Deleting cannot be undone: start on "Cancel".
+      no.focus();
     });
     const cancelConfirm = () => {
       row.classList.remove("is-confirming");

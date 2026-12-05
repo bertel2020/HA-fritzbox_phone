@@ -218,6 +218,8 @@ test("delete asks first, then removes the row", async () => {
 
   root(card).querySelector(".fb-del").click();
   assert.ok(row.classList.contains("is-confirming"));
+  // deleting cannot be undone: the focus starts on "Cancel"
+  assert.equal(root(card).activeElement, root(card).querySelector(".fb-confirm-no"));
   // a redraw while the question is open keeps it open
   const redrawn = makeHass({ "sensor.tam": state("sensor.tam", "1", { messages: [message(1)] }) });
   card.hass = redrawn;
@@ -1138,4 +1140,50 @@ test("the call monitor names the phone of a call", () => {
     }),
   });
   assert.ok(text(card).includes("FON1: Telefon"));
+});
+
+test("the phonebook says 1 contact, not 1 contacts", () => {
+  const window = load();
+  const contacts = [{ name: "Anna", vip: false, numbers: [{ number: "030 123456" }] }];
+  const book = mount(window, { entity: "sensor.book" }, makeHass({ "sensor.book": state("sensor.book", "1", { contacts }) }));
+  assert.equal(root(book).querySelector(".fb-pill").textContent, "1 contact");
+});
+
+test("the read pill is quiet, only new messages are highlighted", () => {
+  const window = load();
+  const card = mount(
+    window,
+    { entity: "sensor.tam" },
+    makeHass({ "sensor.tam": state("sensor.tam", "0", { messages: [message(1, { new: false })] }) })
+  );
+  const pill = root(card).querySelector(".fb-pill");
+  assert.equal(pill.textContent, "All read");
+  assert.ok(pill.classList.contains("fb-pill-quiet"));
+  card.hass = makeHass({ "sensor.tam": state("sensor.tam", "1", { messages: [message(1)] }) });
+  assert.ok(!root(card).querySelector(".fb-pill").classList.contains("fb-pill-quiet"));
+});
+
+test("the play button has one way to say its state", async () => {
+  const window = load();
+  const hass = makeHass({ "sensor.tam": state("sensor.tam", "1", { messages: [message(1)] }) });
+  const card = mount(window, { entity: "sensor.tam" }, hass);
+  const play = () => root(card).querySelector(".fb-play");
+  assert.equal(play().hasAttribute("aria-pressed"), false);
+  play().click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(play().getAttribute("aria-label"), "Pause");
+  assert.equal(play().hasAttribute("aria-pressed"), false);
+});
+
+test("an invalid row count falls back to the default", () => {
+  const window = load();
+  const calls = Array.from({ length: 10 }, (_, i) => call(String(i), { caller_number: `030${i}` }));
+  const visible = (config) => {
+    const card = mount(window, config, makeHass({ "sensor.calls": state("sensor.calls", "10", { calls }) }));
+    return root(card).querySelectorAll(".fb-row:not(.fb-limit-hidden)").length;
+  };
+  assert.equal(visible({ entity: "sensor.calls", rows: "abc" }), 8);
+  assert.equal(visible({ entity: "sensor.calls", rows: 0 }), 8);
+  assert.equal(visible({ entity: "sensor.calls", rows: "3" }), 3);
+  assert.equal(visible({ entity: "sensor.calls", rows: 500 }), 10);
 });

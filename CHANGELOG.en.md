@@ -12,6 +12,11 @@ All notable changes to this integration are recorded here.
 - Card: "Block" and "Add to phonebook" now ask inside the row instead of through browser dialogs, which do not follow the theme and may be missing in the companion apps. The block question starts on "Cancel".
 - Card: in narrow cards the info line wrapped in the middle of its parts and phone numbers were split. The line now stays on one line (a long device name is cut short), play and delete move below the caller, and "Call" in the phonebook shows its icon only.
 - Card: an update from Home Assistant while using the keyboard or typing a name took the focus away. It now stays on the same element, in a text field with its caret.
+- Card: the question before deleting a message starts on "Cancel", so a stray second Enter no longer deletes.
+- Card: "Ringing" and "In a call" in the call monitor are easier to read in the light theme (the same darkened colors as the list).
+- Card: "1 contact" instead of "1 contacts", and the singular in the day bars' tooltip too. "All read" is no longer shown in the warning color.
+- Card: the play button tells screen readers its state through its label only ("Pause, pressed" is gone).
+- Card: an invalid row count (`rows`, e.g. 0 or text) gives the default number of rows instead of an empty list. The editor option for the summary mentions 7 and 30 days.
 
 ## 2.7.1 – 2026-12-01
 

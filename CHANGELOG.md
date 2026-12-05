@@ -12,6 +12,11 @@ Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 - Karte: „Sperren“ und „Ins Telefonbuch“ fragen jetzt direkt in der Zeile statt über Browser-Dialoge, die sich nicht dem Design anpassen und in den Companion-Apps womöglich fehlen. Die Rückfrage zum Sperren beginnt auf „Abbrechen“.
 - Karte: In schmalen Karten brach die Infozeile mitten in den Angaben um und Telefonnummern wurden getrennt. Die Zeile bleibt jetzt einzeilig (ein langer Gerätename wird gekürzt), Abspielen und Löschen rücken unter den Anrufer, und im Telefonbuch zeigt „Anrufen“ nur das Symbol.
 - Karte: Kam beim Bedienen per Tastatur oder beim Tippen eines Namens ein Update von Home Assistant, ging der Fokus verloren. Er bleibt jetzt auf demselben Element, im Eingabefeld samt Cursor.
+- Karte: Die Rückfrage zum Löschen einer Nachricht beginnt auf „Abbrechen“, ein versehentliches zweites Enter löscht nicht mehr.
+- Karte: „Klingelt“ und „Gespräch“ im Anrufmonitor sind im hellen Design besser lesbar (dieselben abgedunkelten Farben wie in der Liste).
+- Karte: „1 Kontakt“ statt „1 Kontakte“, auch im Tooltip der Tagesbalken die Einzahl. „Alles gelesen“ steht nicht mehr in Warnfarbe.
+- Karte: Der Abspielen-Knopf meldet Screenreadern seinen Zustand nur noch über die Beschriftung („Pause, gedrückt“ entfällt).
+- Karte: Eine ungültige Zeilenzahl (`rows`, z. B. 0 oder Text) ergibt die Standard-Zeilenzahl statt einer leeren Liste. Die Editor-Option zur Zusammenfassung nennt 7 und 30 Tage.
 
 ## 2.7.1 – 2026-12-01
 
