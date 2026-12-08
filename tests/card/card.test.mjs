@@ -733,6 +733,48 @@ test("an empty call list still shows the linked answering machine's messages", (
   assert.ok(!notices.includes("No calls"), "no empty notice next to the message");
 });
 
+test("the new pill filters the list to the new messages", () => {
+  const window = load();
+  const messages = [message(1, { new: false }), message(2, { new: false }), message(3, { number: "0309" })];
+  const calls = [call("1"), call("2", { caller_number: "0302" })];
+  const states = (list) => ({
+    "sensor.calls": state("sensor.calls", "2", { calls }),
+    "sensor.tam": state("sensor.tam", "1", { tam_index: 0, messages: list }),
+  });
+  for (const entity of ["sensor.tam", "sensor.calls"]) {
+    const card = mount(window, { entity, tam_entity: "sensor.tam", rows: 1 }, makeHass(states(messages)));
+    const pill = () => root(card).querySelector(".fb-pill");
+    const visible = () => [...root(card).querySelectorAll(".fb-row:not(.fb-limit-hidden)")];
+
+    pill().click();
+    assert.equal(pill().getAttribute("aria-pressed"), "true", entity);
+    assert.equal(visible().length, 1, entity);
+    assert.ok(visible()[0].dataset.key.includes("0309"), "the new one, although past the row limit");
+    assert.equal(root(card).querySelector(".fb-more-btn"), null);
+    assert.equal(root(card).querySelector(".fb-legend"), null);
+
+    // Heard meanwhile: the row stays until the filter is switched off.
+    card.hass = makeHass(states(messages.map((m) => ({ ...m, new: false }))));
+    assert.equal(visible().length, 1, entity);
+    assert.ok(pill().textContent.includes("All read"));
+
+    pill().click();
+    assert.equal(pill().tagName, "SPAN", "nothing new: only a label");
+    assert.ok(root(card).querySelector(".fb-more-btn"), "the row limit applies again");
+  }
+});
+
+test("the new filter ends when its messages are gone", () => {
+  const window = load();
+  const states = (messages) => ({ "sensor.tam": state("sensor.tam", "1", { messages }) });
+  const old = message(1, { new: false });
+  const card = mount(window, { entity: "sensor.tam" }, makeHass(states([old, message(2)])));
+  root(card).querySelector(".fb-pill").click();
+  card.hass = makeHass(states([old]));
+  assert.equal(root(card).querySelectorAll(".fb-row:not(.fb-limit-hidden)").length, 1);
+  assert.equal(root(card).querySelector("button.fb-pill"), null);
+});
+
 test("older calls and messages beyond the row limit can be shown", () => {
   const window = load();
   const calls = [1, 2, 3, 4].map((i) => call(String(i), { caller_number: `030${i}` }));

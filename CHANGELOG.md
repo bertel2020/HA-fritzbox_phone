@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
 ## Unveröffentlicht
 
+### Neu
+
+- Karte: Der Chip „N neu“ (Anrufliste mit Anrufbeantworter und AB-Karte) ist jetzt ein Filter. Ein Klick zeigt nur die neuen Nachrichten, auch über die eingestellte Zeilenzahl hinaus, ein zweiter wieder alles.
+
 ### Behoben
 
 - Anrufbeantworter: „Neu“ und „gelesen“ waren vertauscht. Neue Nachrichten zählten nicht als ungelesen, abgehörte dagegen schon, und „Neue Nachricht“ (Ereignis, Logbuch, Blueprint) wurde bei neuen Nachrichten nicht ausgelöst. Die AVM-Dokumentation beschreibt das Feld falsch herum. (#17)

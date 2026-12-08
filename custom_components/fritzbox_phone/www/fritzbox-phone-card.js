@@ -127,6 +127,8 @@ const TEXTS = {
     contact_prompt: "Name für {number}:",
     save: "Speichern",
     show_more: "{n} weitere anzeigen",
+    only_new: "Nur neue Nachrichten anzeigen",
+    show_all: "Wieder alles anzeigen",
     show_less: "Weniger anzeigen",
     contact_added: "{name} wurde ins Telefonbuch aufgenommen.",
     contact_failed: "Kontakt konnte nicht angelegt werden: {error}",
@@ -262,6 +264,8 @@ const TEXTS = {
     contact_prompt: "Name for {number}:",
     save: "Save",
     show_more: "Show {n} more",
+    only_new: "Show new messages only",
+    show_all: "Show everything again",
     show_less: "Show less",
     contact_added: "{name} was added to the phonebook.",
     contact_failed: "Could not create the contact: {error}",
@@ -340,6 +344,19 @@ const STYLE_CSS = `
     background: color-mix(in srgb, var(--warning-color, #c98a1f) 20%, transparent);
     padding: 3px 9px; border-radius: 999px; white-space: nowrap;
   }
+  /* With new messages the pill is a button that filters the list to them. */
+  button.fb-pill {
+    display: inline-flex; align-items: center; gap: 4px; position: relative;
+    font-family: inherit; line-height: inherit; border: 1px solid transparent; cursor: pointer;
+  }
+  button.fb-pill::after { content: ""; position: absolute; inset: -8px; }
+  button.fb-pill:hover, button.fb-pill[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--warning-color, #c98a1f) 70%, transparent);
+  }
+  button.fb-pill[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--warning-color, #c98a1f) 38%, transparent);
+  }
+  button.fb-pill ha-icon { --mdc-icon-size: 13px; }
   .fb-content { padding: 0 16px 16px; }
   .fb-stale {
     display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px 10px;
@@ -979,6 +996,9 @@ class FritzboxPhoneCard extends HTMLElement {
       filters: null,
       // Lists opened up past the `rows` limit, by list key.
       showAll: new Set(),
+      // Set while the "N new" pill filters the list: the keys of the
+      // messages that were new since it was switched on.
+      onlyNew: null,
       // An open "add to phonebook" or "block" question, by row key:
       // { kind: "contact" | "block", value }.
       inline: new Map(),
@@ -1189,13 +1209,11 @@ class FritzboxPhoneCard extends HTMLElement {
       // Same "X new" pill as the standalone answering machine card - counts
       // ALL new messages on the (linked) TAM entity, not just the ones that
       // happened to get matched to a currently-visible call row.
-      const messages = kind === "messages" ? attrs.messages : tamContext.messages;
-      const newCount = messages.filter((m) => m.new).length;
-      const pill = document.createElement("span");
-      // Orange only while something waits to be listened to.
-      pill.className = newCount > 0 ? "fb-pill" : "fb-pill fb-pill-quiet";
-      pill.textContent = newCount > 0 ? t("n_new", { n: newCount }) : t("all_read");
-      header.appendChild(pill);
+      header.appendChild(
+        kind === "messages"
+          ? this._buildNewPill(attrs.messages, entityId)
+          : this._buildNewPill(tamContext.messages, tamContext.entityId)
+      );
     } else if (!unavailable && kind === "phonebook") {
       const pill = document.createElement("span");
       pill.className = "fb-pill fb-pill-quiet";
@@ -1226,6 +1244,55 @@ class FritzboxPhoneCard extends HTMLElement {
     card.appendChild(content);
     this.shadowRoot.appendChild(card);
     this._restoreFocus(focus);
+  }
+
+  // The "N new" pill of the header. While something is new it is a button
+  // that narrows the list down to those messages. A message heard meanwhile
+  // stays listed until the filter is switched off, so its row does not
+  // vanish during playback.
+  _buildNewPill(messages, entityId) {
+    const t = this._t;
+    const keys = messages.map((m) => this._messageKey(entityId, m));
+    const fresh = keys.filter((key, i) => messages[i].new);
+    if (this._ui.onlyNew) {
+      const kept = keys.filter((key, i) => messages[i].new || this._ui.onlyNew.has(key));
+      // Nothing left to show (all of them deleted): back to the full list.
+      this._ui.onlyNew = kept.length ? new Set(kept) : null;
+    }
+    const active = !!this._ui.onlyNew;
+    const clickable = active || fresh.length > 0;
+    const pill = document.createElement(clickable ? "button" : "span");
+    // Orange only while something waits to be listened to (or is filtered).
+    pill.className = clickable ? "fb-pill" : "fb-pill fb-pill-quiet";
+    pill.textContent = fresh.length > 0 ? t("n_new", { n: fresh.length }) : t("all_read");
+    if (!clickable) return pill;
+
+    pill.type = "button";
+    pill.title = t(active ? "show_all" : "only_new");
+    pill.setAttribute("aria-pressed", String(active));
+    if (active) {
+      const close = haIcon("mdi:close");
+      close.setAttribute("aria-hidden", "true");
+      pill.appendChild(close);
+    }
+    pill.addEventListener("click", () => {
+      this._ui.onlyNew = active ? null : new Set(fresh);
+      this._lastStateObj = undefined;
+      this._render();
+      const again = this.shadowRoot.querySelector("button.fb-pill");
+      if (again) again.focus();
+    });
+    return pill;
+  }
+
+  // While the pill filters, every matching row is shown: neither the row
+  // limit nor the legend applies.
+  _showOnlyNew(list, rows) {
+    for (const row of rows) {
+      row.classList.toggle("fb-limit-hidden", !this._ui.onlyNew.has(row.dataset.key));
+    }
+    const button = childWithClass(list.parentElement, "fb-more-btn");
+    if (button) button.remove();
   }
 
   // A redraw replaces every element. Remember which control of which row had
@@ -1842,7 +1909,7 @@ class FritzboxPhoneCard extends HTMLElement {
       const stats = this._buildStats(calls);
       if (stats) body.appendChild(stats);
     }
-    if (this._config.show_legend !== false) {
+    if (this._config.show_legend !== false && !this._ui.onlyNew) {
       body.appendChild(
         this._buildLegend(activeTypes, () => this._applyCallFilter(list, activeTypes), !!tamContext)
       );
@@ -1988,6 +2055,10 @@ class FritzboxPhoneCard extends HTMLElement {
   // hiding whatever happened to be in the first `rows` unfiltered rows.
   _applyCallFilter(list, activeTypes) {
     const rows = Array.from(list.querySelectorAll(".fb-row"));
+    if (this._ui.onlyNew) {
+      this._showOnlyNew(list, rows);
+      return;
+    }
     const shown = this._applyRowLimit(list, rows.filter((row) => activeTypes.has(row.dataset.type)), rows, () =>
       this._applyCallFilter(list, activeTypes)
     );
@@ -2102,7 +2173,8 @@ class FritzboxPhoneCard extends HTMLElement {
     const rows = messages.map((message) => this._buildMessageRow(message, entityId));
     for (const row of rows) list.appendChild(row);
     const apply = () => this._applyRowLimit(list, rows, rows, apply);
-    apply();
+    if (this._ui.onlyNew) this._showOnlyNew(list, rows);
+    else apply();
     return body;
   }
 

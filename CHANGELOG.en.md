@@ -4,6 +4,10 @@ All notable changes to this integration are recorded here.
 
 ## Unreleased
 
+### Added
+
+- Card: the "N new" chip (call list with answering machine, and answering machine card) is now a filter. A click shows the new messages only, also past the configured number of rows, a second one shows everything again.
+
 ### Fixed
 
 - Answering machine: "new" and "read" were swapped. New messages did not count as unread while heard ones did, and "new message" (event, logbook, blueprint) was not triggered for new messages. AVM's documentation describes the field the wrong way round. (#17)

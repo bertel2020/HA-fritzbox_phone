@@ -540,6 +540,9 @@ for this (its own category, analogous to "Missed"), and the
 card header shows the same "X new" pill as the standalone
 answering machine card (counts all new messages of the linked
 entity, not only those visible in the call list).
+While something is new, a click on the pill filters the list to those
+messages, also past `rows`; a message heard meanwhile stays listed. A second
+click shows everything again.
 
 The match is made preferably via the recording file that call and
 message both point to (`tam_message_index` in the call). If it is missing, the

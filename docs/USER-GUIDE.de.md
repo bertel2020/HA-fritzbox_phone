@@ -544,6 +544,9 @@ zusätzlichen Filter „AB“ (eigene Kategorie, analog zu „Verpasst“), und 
 Kartenkopf zeigt dieselbe „X neu“-Pille wie die eigenständige
 Anrufbeantworter-Karte (zählt alle neuen Nachrichten der verknüpften
 Entität, nicht nur die in der Anrufliste sichtbaren).
+Solange etwas neu ist, filtert ein Klick auf die Pille die Liste auf diese
+Nachrichten, auch über `rows` hinaus; eine dabei abgehörte Nachricht bleibt
+stehen. Ein zweiter Klick zeigt wieder alles.
 
 Die Zuordnung erfolgt bevorzugt über die Aufnahmedatei, auf die Anruf und
 Nachricht beide zeigen (`tam_message_index` im Anruf). Fehlt sie, fällt die
