@@ -775,6 +775,69 @@ test("the new filter ends when its messages are gone", () => {
   assert.equal(root(card).querySelector("button.fb-pill"), null);
 });
 
+test("the new filter ends when the answering machine entity disappears", () => {
+  const window = load();
+  const calls = state("sensor.calls", "1", { calls: [call("1")] });
+  const tam = state("sensor.tam", "1", { tam_index: 0, messages: [message(2, { number: "0309" })] });
+  const card = mount(window, { entity: "sensor.calls", tam_entity: "sensor.tam" },
+    makeHass({ "sensor.calls": calls, "sensor.tam": tam }));
+  root(card).querySelector("button.fb-pill").click();
+
+  card.hass = makeHass({ "sensor.calls": calls });
+  assert.equal(root(card).querySelectorAll(".fb-row:not(.fb-limit-hidden)").length, 1);
+  assert.ok(root(card).querySelector(".fb-legend"));
+});
+
+test("the focus stays on the new pill across clicks and updates", () => {
+  const window = load();
+  const states = (isNew) => ({ "sensor.tam": state("sensor.tam", "1", { messages: [message(1, { new: isNew })] }) });
+  const card = mount(window, { entity: "sensor.tam" }, makeHass(states(true)));
+  const pill = () => root(card).querySelector(".fb-pill");
+
+  pill().focus();
+  pill().click();
+  assert.equal(root(card).activeElement, pill());
+  card.hass = makeHass(states(false));
+  assert.equal(root(card).activeElement, pill());
+  pill().click(); // switched off with nothing new: a label from here on
+  assert.equal(pill().tagName, "SPAN");
+  assert.equal(root(card).activeElement, pill());
+});
+
+test("deleting in the filtered list hands the focus to a visible row", async () => {
+  const window = load();
+  const messages = [message(1), message(2, { new: false }), message(3)];
+  const hass = makeHass({ "sensor.tam": state("sensor.tam", "2", { messages }) });
+  const card = mount(window, { entity: "sensor.tam" }, hass);
+  root(card).querySelector("button.fb-pill").click();
+
+  const remove = async () => {
+    const row = root(card).querySelector(".fb-row:not(.fb-limit-hidden)");
+    row.querySelector(".fb-del").click();
+    const yes = row.querySelector(".fb-confirm-yes");
+    yes.focus();
+    yes.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  await remove();
+  const visible = root(card).querySelector(".fb-row:not(.fb-limit-hidden)");
+  assert.equal(root(card).activeElement, visible.querySelector(".fb-main"));
+  await remove();
+  assert.equal(root(card).activeElement, root(card).querySelector("button.fb-pill"));
+});
+
+test("a message that is playing stays listed when the new filter is switched on", async () => {
+  const window = load();
+  const messages = [message(1, { new: false }), message(2)];
+  const hass = makeHass({ "sensor.tam": state("sensor.tam", "1", { messages }) });
+  const card = mount(window, { entity: "sensor.tam" }, hass);
+  root(card).querySelector(".fb-play").click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  root(card).querySelector("button.fb-pill").click();
+  assert.equal(root(card).querySelectorAll(".fb-row:not(.fb-limit-hidden)").length, 2);
+});
+
 test("older calls and messages beyond the row limit can be shown", () => {
   const window = load();
   const calls = [1, 2, 3, 4].map((i) => call(String(i), { caller_number: `030${i}` }));

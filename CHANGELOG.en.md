@@ -11,6 +11,7 @@ All notable changes to this integration are recorded here.
 ### Fixed
 
 - Answering machine: "new" and "read" were swapped. New messages did not count as unread while heard ones did, and "new message" (event, logbook, blueprint) was not triggered for new messages. AVM's documentation describes the field the wrong way round. (#17)
+  On upgrade: messages you already listened to through the card may show as new once more, because they were never marked as read on the box. Playing them once (or `fritzbox_phone.mark_message_read`) settles it.
 - The duration of an answering machine message reads "1 min" in the card, and "1 Min." in the logbook and blueprint, instead of "0:01", like calls. Re-import the blueprint to get this there. (#18)
 - Card: with an empty call list, the linked answering machine's messages were missing too.
 

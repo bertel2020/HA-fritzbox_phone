@@ -1048,6 +1048,8 @@ class FritzboxPhoneCard extends HTMLElement {
     // silently; fall back to the default and keep it within the editor's range.
     const rows = Math.round(Number(this._config.rows));
     this._config.rows = Number.isFinite(rows) && rows >= 1 ? Math.min(rows, 50) : DEFAULT_ROWS;
+    // The filter belongs to the entities it was switched on for.
+    this._ui.onlyNew = null;
     this._lastStateObj = undefined;
     this._render();
   }
@@ -1197,6 +1199,8 @@ class FritzboxPhoneCard extends HTMLElement {
             messages: tamCurrent.attributes.messages,
           }
         : null;
+    // Without an answering machine there is no pill to end the filter with.
+    if (kind === "calls" && !tamContext) this._ui.onlyNew = null;
 
     const title =
       this._config.title || (current && (attrs.friendly_name || entityId)) || entityId;
@@ -1276,11 +1280,14 @@ class FritzboxPhoneCard extends HTMLElement {
       pill.appendChild(close);
     }
     pill.addEventListener("click", () => {
-      this._ui.onlyNew = active ? null : new Set(fresh);
+      // A message that is playing stays listed, or it could not be stopped.
+      const playing = keys.filter((key) => {
+        const player = this._players.get(key);
+        return player && (!player.paused || player._starting);
+      });
+      this._ui.onlyNew = active ? null : new Set([...fresh, ...playing]);
       this._lastStateObj = undefined;
       this._render();
-      const again = this.shadowRoot.querySelector("button.fb-pill");
-      if (again) again.focus();
     });
     return pill;
   }
@@ -1300,6 +1307,7 @@ class FritzboxPhoneCard extends HTMLElement {
   // typing a name do not lose their place when a new call comes in.
   _focusInfo() {
     const active = this.shadowRoot && this.shadowRoot.activeElement;
+    if (active && active.classList.contains("fb-pill")) return { pill: true };
     const row = active && active.closest(".fb-row");
     if (!row || !row.dataset.key) return null;
     let selector = ".fb-main";
@@ -1318,6 +1326,14 @@ class FritzboxPhoneCard extends HTMLElement {
 
   _restoreFocus(info) {
     if (!info) return;
+    if (info.pill) {
+      const pill = this.shadowRoot.querySelector(".fb-pill");
+      if (!pill) return;
+      // With nothing new left it is a label; keep the keyboard user there.
+      if (pill.tagName !== "BUTTON") pill.tabIndex = -1;
+      pill.focus({ preventScroll: true });
+      return;
+    }
     const row = [...this.shadowRoot.querySelectorAll(".fb-row")].find((r) => r.dataset.key === info.key);
     if (!row) return;
     const target = row.querySelector(info.selector) || row.querySelector(".fb-main");
@@ -2485,10 +2501,16 @@ class FritzboxPhoneCard extends HTMLElement {
       this._ui.expanded.delete(key);
       // The focused button disappears with the row: hand the focus to the
       // neighbouring row so keyboard users do not start from the top again.
-      const neighbour = row.nextElementSibling || row.previousElementSibling;
+      const visible = [...row.parentElement.querySelectorAll(".fb-row:not(.fb-limit-hidden)")];
+      const at = visible.indexOf(row);
+      const neighbour = visible[at + 1] || visible[at - 1];
       const hadFocus = row.contains(this.shadowRoot.activeElement);
       row.remove();
-      const next = hadFocus && neighbour && neighbour.querySelector(".fb-main");
+      const next =
+        hadFocus &&
+        (neighbour
+          ? neighbour.querySelector(".fb-main")
+          : this.shadowRoot.querySelector("button.fb-pill"));
       if (next) next.focus();
     } catch (err) {
       row.classList.remove("is-confirming");

@@ -11,6 +11,7 @@ Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 ### Behoben
 
 - Anrufbeantworter: „Neu“ und „gelesen“ waren vertauscht. Neue Nachrichten zählten nicht als ungelesen, abgehörte dagegen schon, und „Neue Nachricht“ (Ereignis, Logbuch, Blueprint) wurde bei neuen Nachrichten nicht ausgelöst. Die AVM-Dokumentation beschreibt das Feld falsch herum. (#17)
+  Beim Update: Nachrichten, die du schon über die Karte abgehört hast, können einmalig wieder als neu erscheinen, weil sie auf der Box nie als gelesen markiert wurden. Einmal abspielen (oder `fritzbox_phone.mark_message_read`) erledigt das.
 - Die Dauer einer AB-Nachricht steht in Karte, Logbuch und Blueprint als „1 Min.“ statt „0:01“, wie bei Anrufen. Für den Blueprint dazu die Vorlage neu importieren. (#18)
 - Karte: War die Anrufliste leer, fehlten auch die Nachrichten des verknüpften Anrufbeantworters.
 
