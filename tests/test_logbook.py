@@ -105,11 +105,19 @@ def test_missed_calls() -> None:
     assert _message(logbook._describe_missed_call) == "Verpasste Anrufe aktualisiert"
 
 
+@pytest.mark.parametrize(
+    ("raw", "spoken"),
+    [("0:01", "1 Min."), ("1:00", "1 Std."), ("1:05", "1 Std. 5 Min."), ("0:00", None), ("x", "x"), (None, None)],
+)
+def test_message_duration_is_spelled_out(raw, spoken) -> None:
+    assert logbook._spoken_duration(raw) == spoken
+
+
 def test_answering_machine_messages() -> None:
     event = Event("x", {"added": [{"number": "030", "duration": "0:20"}], "added_count": 1, "tam_name": "AB"})
     result = logbook._describe_tam_message(event)
     assert result[LOGBOOK_ENTRY_NAME] == "AB"
-    assert result[LOGBOOK_ENTRY_MESSAGE] == "Neue Nachricht von 030, Dauer 0:20"
+    assert result[LOGBOOK_ENTRY_MESSAGE] == "Neue Nachricht von 030, Dauer 20 Min."
     text = _message(
         logbook._describe_tam_message,
         added=[{"number": "1"}],

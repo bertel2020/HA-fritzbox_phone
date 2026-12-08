@@ -193,7 +193,7 @@ async def test_tam_message_blueprint(hass: HomeAssistant, installed) -> None:
             "tam_index": 0,
             "tam_name": "AB",
             "added": [
-                {"name": "Anna", "number": "030", "area_name": "Berlin", "duration": "0:42", "is_spam": False},
+                {"name": "Anna", "number": "030", "area_name": "Berlin", "duration": "1:05", "is_spam": False},
                 {"name": None, "number": "0900", "area_name": None, "duration": "0:05", "is_spam": True},
             ],
             "added_count": 2,
@@ -206,7 +206,7 @@ async def test_tam_message_blueprint(hass: HomeAssistant, installed) -> None:
     )
     await hass.async_block_till_done()
 
-    assert [event.data["text"] for event in seen] == ["Anna (Berlin) 0:42 AB"]
+    assert [event.data["text"] for event in seen] == ["Anna (Berlin) 1 Std. 5 Min. AB"]
 
 
 async def test_ringing_blueprint_waits_for_the_spam_verdict(hass: HomeAssistant, installed) -> None:

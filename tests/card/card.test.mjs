@@ -706,6 +706,21 @@ test("the call duration is spelled out in German", () => {
   assert.ok(root(card).querySelector(".fb-meta").textContent.includes("1 Std. 5 Min."));
 });
 
+test("the duration of an answering machine message is spelled out too", () => {
+  const window = load();
+  const message = { index: 0, date: "01.01.26 10:00", number: "0309", duration: "0:01", new: true };
+  const hass = makeHass({
+    "sensor.calls": state("sensor.calls", "1", { calls: [call("1", { duration: "0:12" })] }),
+    "sensor.tam": state("sensor.tam", "1", { tam_index: 0, messages: [message] }),
+  });
+  for (const entity of ["sensor.tam", "sensor.calls"]) {
+    const card = mount(window, { entity, tam_entity: "sensor.tam" }, hass);
+    const meta = [...root(card).querySelectorAll(".fb-meta")].map((m) => m.textContent).join("|");
+    assert.ok(meta.includes("·1 min"), `${entity}: ${meta}`);
+    assert.ok(!meta.includes("0:01"), `${entity}: ${meta}`);
+  }
+});
+
 test("older calls and messages beyond the row limit can be shown", () => {
   const window = load();
   const calls = [1, 2, 3, 4].map((i) => call(String(i), { caller_number: `030${i}` }));

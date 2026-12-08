@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
+## Unveröffentlicht
+
+### Behoben
+
+- Anrufbeantworter: „Neu“ und „gelesen“ waren vertauscht. Neue Nachrichten zählten nicht als ungelesen, abgehörte dagegen schon, und „Neue Nachricht“ (Ereignis, Logbuch, Blueprint) wurde bei neuen Nachrichten nicht ausgelöst. Die AVM-Dokumentation beschreibt das Feld falsch herum. (#17)
+- Die Dauer einer AB-Nachricht steht in Karte, Logbuch und Blueprint als „1 Min.“ statt „0:01“, wie bei Anrufen. Für den Blueprint dazu die Vorlage neu importieren. (#18)
+
 ## 2.7.2 – 2026-12-05
 
 ### Behoben

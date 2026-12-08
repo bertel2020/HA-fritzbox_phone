@@ -4,7 +4,7 @@ blueprint:
     Löst für jede neue Nachricht auf einem Anrufbeantworter der FRITZ!Box eine
     eigene Aktion aus, z. B. eine Push-Benachrichtigung. In der Aktion stehen
     die Variablen `caller` (Name oder Nummer), `place` (Ort/Land, kann leer
-    sein), `duration`, `tam_name` und `is_spam` zur Verfügung.
+    sein), `duration` (z. B. „1 Min.“), `tam_name` und `is_spam` zur Verfügung.
   domain: automation
   author: bertel2020
   source_url: https://github.com/bertel2020/HA-fritzbox_phone/blob/main/blueprints/automation/fritzbox_phone/notify_tam_message.yaml
@@ -50,7 +50,15 @@ actions:
                 caller: >-
                   {{ repeat.item.name or repeat.item.reverse_name or repeat.item.number or 'Unbekannt' }}
                 place: "{{ '(' ~ repeat.item.area_name ~ ')' if repeat.item.area_name else '' }}"
-                duration: "{{ repeat.item.duration or '' }}"
+                duration: >-
+                  {% set parts = (repeat.item.duration or '').split(':') %}
+                  {% if parts | length == 2 %}
+                    {% set total = parts[0] | int(0) * 60 + parts[1] | int(0) %}
+                    {% set h, m = total // 60, total % 60 %}
+                    {{ ((h ~ ' Std. ') if h else '') ~ ((m ~ ' Min.') if m else '') }}
+                  {% else %}
+                    {{ repeat.item.duration or '' }}
+                  {% endif %}
                 tam_name: "{{ trigger.event.data.tam_name }}"
                 is_spam: "{{ repeat.item.is_spam }}"
             - sequence: !input notify

@@ -288,8 +288,8 @@ TAM_LIST = """<List><TAMRunning>1</TAMRunning><Capacity>30</Capacity>
 <Item><Index>0</Index><Name>AB 1</Name><Enable>1</Enable></Item>
 <Item><Index>1</Index><Name> </Name></Item></List>"""
 MESSAGES = """<Root><Message><Index>3</Index><Tam>0</Tam><Called>0301</Called><Number>0302</Number>
-<Name>Max</Name><Date>01.01.26 10:00</Date><Duration>0:10</Duration><New>0</New><Inbook>1</Inbook>
-<Path>/m.lua?x=1</Path></Message><Message><Index>4</Index><New>1</New><Path>/</Path></Message></Root>"""
+<Name>Max</Name><Date>01.01.26 10:00</Date><Duration>0:10</Duration><New>1</New><Inbook>1</Inbook>
+<Path>/m.lua?x=1</Path></Message><Message><Index>4</Index><New>0</New><Path>/</Path></Message></Root>"""
 
 
 def test_answering_machines_with_their_messages() -> None:

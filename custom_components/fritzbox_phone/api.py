@@ -984,9 +984,9 @@ class FritzBoxPhoneClient:
         root = self._xml(url)
         messages: list[TamMessage] = []
         for msg_el in root.iter("Message"):
-            # AVM's XML inverts the usual meaning: New=0 -> unread/new,
-            # New=1 -> already marked/read (TR-064_TAM.pdf, table 14).
-            is_new = msg_el.findtext("New", default="0") == "0"
+            # New=1 means unread. AVM's TR-064_TAM.pdf says the opposite,
+            # but real boxes do not behave like that (issue #17).
+            is_new = msg_el.findtext("New") == "1"
             path = msg_el.findtext("Path")
             messages.append(
                 TamMessage(

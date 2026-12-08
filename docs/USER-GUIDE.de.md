@@ -400,7 +400,7 @@ selben Kontext – das Logbuch macht daraus deutschen Klartext:
 | `sensor.*_anrufliste` | Neuer Eintrag: Ausgehender Anruf an Max Mustermann (+49301234567) |
 | | 2 Einträge nicht mehr in der Anrufliste (außerhalb des Zeitfensters oder auf der FRITZ!Box gelöscht) |
 | `sensor.*_verpasste_anrufe` | Verpasster Anruf von +49309999999 (Berlin) um 16:10 |
-| `sensor.*_<anrufbeantworter>` | Neue Nachricht von Max Mustermann (+49301234567), Dauer 0:42 |
+| `sensor.*_<anrufbeantworter>` | Neue Nachricht von Max Mustermann (+49301234567), Dauer 1 Min. |
 
 Die Ereignisse lassen sich auch direkt als Automations-Auslöser verwenden:
 
@@ -503,7 +503,7 @@ erkennt anhand der Entität automatisch, ob es sich um eine Anrufliste
 Anrufmonitor (Zustand `idle`/`ringing`/`dialing`/`talking`) handelt, und
 rendert die passende Ansicht. Anrufliste und Anrufbeantworter teilen sich
 dabei denselben Zeilenaufbau (Icon | Name + Datum · Dauer [· Endgerät nur bei der
-Anrufliste] | ggf. Abspielen/Löschen). Die Dauer aus der Anrufliste steht als
+Anrufliste] | ggf. Abspielen/Löschen). Die Dauer von Anrufen und AB-Nachrichten steht als
 „12 Min.“ bzw. „1 Std. 5 Min.“ da (die Box liefert sie als Stunden:Minuten).
 Die Zeile bricht nicht um: Ein langer Gerätename wird gekürzt, in den Details
 steht er vollständig. In einer schmalen Karte rücken Abspielen und Löschen
@@ -848,10 +848,9 @@ verbleiben bei der FRITZ! GmbH.
   [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)).
 - Ein Abfragezyklus wartet nicht mehr auf langsame Online-Dienste:
   PhoneBlock und Tellows laufen parallel und mit Zeitlimit.
-- Nach AVM-Spezifikation bedeutet `New=0` in der
-  Anrufbeantworter-Nachrichtenliste „neu/ungelesen" – das ist in `api.py`
-  entsprechend invertiert, damit der Sensorzustand intuitiv „Anzahl neuer
-  Nachrichten" zeigt.
+- In der Anrufbeantworter-Nachrichtenliste bedeutet `New=1` „neu/ungelesen“.
+  Die AVM-Spezifikation beschreibt es umgekehrt, echte Boxen verhalten sich
+  aber so.
 
 ## Fehlerbehebung
 

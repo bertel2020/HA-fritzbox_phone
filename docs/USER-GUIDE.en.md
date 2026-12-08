@@ -397,7 +397,7 @@ logbook turns this into plain text:
 | `sensor.*_call_list` | New entry: Outgoing call to Max Mustermann (+49301234567) |
 | | 2 entries no longer in the call list (outside the time window or deleted on the FRITZ!Box) |
 | `sensor.*_missed_calls` | Missed call from +49309999999 (Berlin) at 16:10 |
-| `sensor.*_<answering_machine>` | New message from Max Mustermann (+49301234567), duration 0:42 |
+| `sensor.*_<answering_machine>` | New message from Max Mustermann (+49301234567), duration 1 min |
 
 The events can also be used directly as automation triggers:
 
@@ -500,7 +500,7 @@ automatically detects whether it is a call list
 call monitor (state `idle`/`ringing`/`dialing`/`talking`), and
 renders the matching view. Call list and answering machine share
 the same row layout (icon | name + date · duration [· end device only for the
-call list] | optionally play/delete). The call list's duration reads
+call list] | optionally play/delete). The duration of calls and messages reads
 "12 min" or "1 h 5 min" (the box sends it as hours:minutes). The line does
 not wrap: a long device name is cut short and shown in full in the details.
 In a narrow card, play and delete move below the caller. For unknown callers,
@@ -843,10 +843,8 @@ remain with FRITZ! GmbH.
   [Privacy and security](#privacy-and-security)).
 - A polling cycle no longer waits for slow online services:
   PhoneBlock and Tellows run in parallel and with a time limit.
-- According to the AVM specification, `New=0` in the
-  answering machine message list means "new/unread" – this is inverted
-  accordingly in `api.py` so that the sensor state intuitively shows "number of new
-  messages".
+- In the answering machine message list, `New=1` means "new/unread". The AVM
+  specification says the opposite, but real boxes behave this way.
 
 ## Troubleshooting
 

@@ -655,7 +655,7 @@ function formatDatum(value, t) {
   return dt ? formatDateObj(dt, t) : value || "";
 }
 
-// AVM's call-list Duration field is "hh:mm" (hours:minutes, minutes
+// AVM's Duration field (call list and answering machine) is "hh:mm" (hours:minutes, minutes
 // rounded up) - NOT minutes:seconds, despite looking like it at a glance
 // (TR-064_Contact_SCPD.pdf, table 69: "Duration | String | hh:mm (minutes
 // rounded up)"). A call showing "1:10" ran for ~1h10m, not 1m10s.
@@ -678,11 +678,9 @@ function formatCallDuration(t, value) {
   return t("dur_hm", { h, m });
 }
 
-// The call list's Duration is hh:mm; a message from the answering machine
-// merged into the list keeps its own field as it is.
 function callDurationText(t, call) {
   if (call.type === "missed") return null;
-  return call.tam_entry ? call.duration || null : formatCallDuration(t, call.duration);
+  return formatCallDuration(t, call.duration);
 }
 
 function callEndTime(call) {
@@ -1885,7 +1883,6 @@ class FritzboxPhoneCard extends HTMLElement {
             caller_number: message.number,
             is_answering_machine: true,
             is_spam: message.is_spam,
-            tam_entry: true,
           },
           entityId,
           tamContext.entityId,
@@ -2133,7 +2130,7 @@ class FritzboxPhoneCard extends HTMLElement {
         masked
       )
     );
-    main.appendChild(metaLine([formatDatum(message.date, t), message.duration]));
+    main.appendChild(metaLine([formatDatum(message.date, t), formatCallDuration(t, message.duration)]));
     row.appendChild(main);
     this._makeToggle(main, row, key, entityId);
 

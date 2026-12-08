@@ -89,6 +89,19 @@ def _time_of(raw: str | None) -> str | None:
         return raw
 
 
+def _spoken_duration(raw: str | None) -> str | None:
+    """"12 Min." out of the box's "0:12" (hours:minutes, rounded up)."""
+    if not raw:
+        return None
+    hours, _, minutes = raw.partition(":")
+    if not (hours.isdigit() and minutes.isdigit()):
+        return raw
+    h, m = divmod(int(hours) * 60 + int(minutes), 60)
+    return " ".join(
+        part for part in (f"{h} Std." if h else "", f"{m} Min." if m else "") if part
+    ) or None
+
+
 def _describe_call_entry(entry: dict[str, Any]) -> str:
     """One call list entry, e.g. "Verpasster Anruf von Max (+49...)"."""
     label = CALL_TYPE_LABELS.get(entry.get("type"), "Anruf von")
@@ -231,7 +244,7 @@ def _describe_tam_message(event: Event) -> dict[str, str]:
     if count == 1 and added:
         entry = added[0]
         text = f"Neue Nachricht von {_party(entry)}"
-        if duration := entry.get("duration"):
+        if duration := _spoken_duration(entry.get("duration")):
             text += f", Dauer {duration}"
         messages.append(text + _spam_suffix(entry))
     elif count:
