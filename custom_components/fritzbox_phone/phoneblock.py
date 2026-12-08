@@ -21,6 +21,7 @@ authenticates every request to prevent abuse.
 """
 from __future__ import annotations
 
+import base64
 from dataclasses import dataclass
 import hashlib
 import logging
@@ -64,6 +65,17 @@ def _sha1(value: str) -> str:
     return hashlib.sha1(value.encode("utf-8")).hexdigest()  # noqa: S324 - API protocol
 
 
+def _basic_auth(username: str, password: str) -> str:
+    """The Authorization header value.
+
+    Built here because aiohttp.BasicAuth is deprecated and its replacement,
+    aiohttp.encode_basic_auth, is missing in the aiohttp of older Home
+    Assistant versions. latin-1 is what BasicAuth used.
+    """
+    token = base64.b64encode(f"{username}:{password}".encode("latin-1"))
+    return f"Basic {token.decode('ascii')}"
+
+
 @dataclass
 class PhoneBlockInfo:
     rating: str | None
@@ -91,7 +103,8 @@ class PhoneBlockClient:
         cache: LookupCache[PhoneBlockInfo] | None = None,
     ) -> None:
         self._session = session
-        self._auth = aiohttp.BasicAuth(username, password)
+        self._username = username
+        self._password = password
         self._country_prefix = country_prefix
         self._spam_threshold = spam_threshold
         self._timeout = aiohttp.ClientTimeout(total=timeout)
@@ -133,8 +146,9 @@ class PhoneBlockClient:
             params["prefix10"] = _sha1(e164[:-1])
             params["prefix100"] = _sha1(e164[:-2])
 
+        headers = {"Authorization": _basic_auth(self._username, self._password)}
         async with self._session.get(
-            API_URL, params=params, auth=self._auth, timeout=self._timeout
+            API_URL, params=params, headers=headers, timeout=self._timeout
         ) as response:
             response.raise_for_status()
             data = await response.json(content_type=None)

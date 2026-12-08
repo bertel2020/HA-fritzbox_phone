@@ -72,6 +72,7 @@ async def test_phoneblock_flags_spam_and_caches(hass: HomeAssistant, aioclient_m
     assert aioclient_mock.call_count == 1
     # Only hashes leave the house.
     assert "4930123456" not in str(aioclient_mock.mock_calls[0][1])
+    assert aioclient_mock.mock_calls[0][3] == {"Authorization": "Basic dXNlcjpwdw=="}
 
 
 async def test_phoneblock_failure_is_remembered_briefly(
