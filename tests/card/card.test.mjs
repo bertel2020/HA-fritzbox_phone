@@ -721,6 +721,18 @@ test("the duration of an answering machine message is spelled out too", () => {
   }
 });
 
+test("an empty call list still shows the linked answering machine's messages", () => {
+  const window = load();
+  const hass = makeHass({
+    "sensor.calls": state("sensor.calls", "0", { calls: [] }),
+    "sensor.tam": state("sensor.tam", "1", { tam_index: 0, messages: [message(1)] }),
+  });
+  const card = mount(window, { entity: "sensor.calls", tam_entity: "sensor.tam" }, hass);
+  assert.equal(root(card).querySelectorAll(".fb-row").length, 1);
+  const notices = [...root(card).querySelectorAll(".fb-list > *")].map((el) => el.textContent);
+  assert.ok(!notices.includes("No calls"), "no empty notice next to the message");
+});
+
 test("older calls and messages beyond the row limit can be shown", () => {
   const window = load();
   const calls = [1, 2, 3, 4].map((i) => call(String(i), { caller_number: `030${i}` }));

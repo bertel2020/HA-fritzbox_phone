@@ -1849,7 +1849,7 @@ class FritzboxPhoneCard extends HTMLElement {
     }
     body.appendChild(list);
 
-    if (calls.length === 0) {
+    if (calls.length === 0 && !(tamContext && tamContext.messages.length)) {
       list.appendChild(emptyNotice(t("no_calls")));
       return body;
     }
