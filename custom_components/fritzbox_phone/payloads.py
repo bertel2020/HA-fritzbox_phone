@@ -58,6 +58,27 @@ def stable_call_id(call: CallEntry) -> str:
     )
 
 
+def spoken_duration(raw: str | None) -> str | None:
+    """"12 Min." out of the box's "0:12" (hours:minutes, rounded up by the box).
+
+    The box rounds up, so "0:01" is anything from a second to a minute.
+    Something that is not hours:minutes is returned as it came, no duration
+    (empty or "0:00") gives None.
+    """
+    if not raw:
+        return None
+    hours, _, minutes = raw.partition(":")
+    if not (hours.isdigit() and minutes.isdigit()):
+        return raw
+    total = int(hours) * 60 + int(minutes)
+    if total == 1:
+        return "< 1 Min."
+    h, m = divmod(total, 60)
+    return " ".join(
+        part for part in (f"{h} Std." if h else "", f"{m} Min." if m else "") if part
+    ) or None
+
+
 def message_id(tam_index: int, message_key: str) -> str:
     """A stable id for an answering machine message (the box renumbers them)."""
     return _short_hash(f"msg|{tam_index}|{message_key}")
@@ -77,6 +98,7 @@ def call_to_dict(call: CallEntry) -> dict[str, Any]:
         "port": call.port,
         "date": call.date,
         "duration": call.duration,
+        "duration_text": spoken_duration(call.duration),
         "is_fax": call.is_fax,
         "is_answering_machine": call.is_tam,
         # The recording itself is delivered by views.py; the box's session
@@ -147,6 +169,7 @@ def message_to_dict(entry_id: str, tam_index: int, message: TamMessage, key: str
         "date": message.date,
         "key": key,
         "duration": message.duration,
+        "duration_text": spoken_duration(message.duration),
         "new": message.new,
         "in_phonebook": message.inbook,
         "has_recording": message.download_url is not None,

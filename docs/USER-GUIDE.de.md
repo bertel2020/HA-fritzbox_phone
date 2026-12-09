@@ -287,7 +287,7 @@ und Firmware). Namen und Symbole sind übersetzt (Deutsch/Englisch).
 | Entität | Zustand | Wichtigste Attribute |
 |---------|---------|----------------------|
 | `sensor.*_<telefonbuch>` (je Telefonbuch) | Anzahl Kontakte | `contacts`: Name, Rufnummern inkl. Typ, VIP-Flag, `has_image` |
-| `sensor.*_anrufliste` | Anzahl geladener Anrufe | `calls`: Typ, Name, Nummern, Datum, Dauer, Gerät/Port, Fax-/Anrufbeantworter-Flag, `has_recording`, `tam_index`/`tam_message_index` (zu welcher AB-Nachricht der Anruf gehört), `area_name` (Ort/Land, offline), PhoneBlock-Spamfelder, `reverse_name`/`reverse_category` (Tellows, jeweils falls aktiviert) |
+| `sensor.*_anrufliste` | Anzahl geladener Anrufe | `calls`: Typ, Name, Nummern, Datum, Dauer (`duration` wie von der Box, z. B. `0:12` = 12 Minuten, aufgerundet; `duration_text` lesbar, z. B. `12 Min.`), Gerät/Port, Fax-/Anrufbeantworter-Flag, `has_recording`, `tam_index`/`tam_message_index` (zu welcher AB-Nachricht der Anruf gehört), `area_name` (Ort/Land, offline), PhoneBlock-Spamfelder, `reverse_name`/`reverse_category` (Tellows, jeweils falls aktiviert) |
 | `sensor.*_verpasste_anrufe` | Anzahl verpasster Anrufe | `calls`: nur verpasste Anrufe |
 | `sensor.*_gesperrte_nummern` (nur wenn die Box die Rufsperre anbietet) | Anzahl gesperrter Nummern | `numbers`, `entries`: Name und Nummern je Eintrag. Wird alle 15 Minuten und direkt nach `block_number` / `unblock_number` gelesen |
 | `sensor.*_anrufliste_<nummer>` (je eigene Rufnummer, nur wenn die geladenen Anrufe mehr als eine nutzen) | Anzahl der Anrufe dieser Nummer | `own_number`, `calls`: wie die Anrufliste, aber nur die Anrufe dieser Nummer (eingehend: die angerufene, ausgehend: die benutzte Nummer) |
@@ -295,7 +295,7 @@ und Firmware). Namen und Symbole sind übersetzt (Deutsch/Englisch).
 | `sensor.*_gespraechszeit_heute` | Minuten in angenommenen Gesprächen von heute | - (die Box rundet jeden Anruf auf die Minute auf) |
 | `sensor.*_spam_anrufe_heute` | Anrufe von heute, die PhoneBlock als Spam bewertet hat (nur bei eingeschaltetem PhoneBlock) | - |
 | `sensor.*_erkannte_spam_anrufe` | fortlaufender Zähler neu erkannter Spam-Anrufe für die Langzeitstatistik (nur bei eingeschaltetem PhoneBlock, übersteht Neustarts) | - |
-| `sensor.*_<anrufbeantworter>` (je TAM) | Anzahl neuer Nachrichten | `tam_index`, `mode`, `ring_seconds` (wenn die Box antwortet), `phone_numbers` (die eigenen Nummern, für die er annimmt), `stick` (wo er speichert), `messages`: Anrufer, Datum, Dauer, gelesen/neu, `has_recording`, `recording_path`, `area_name` (Ort/Land, offline), PhoneBlock-Spamfelder, `reverse_name`/`reverse_category` (Tellows, jeweils falls aktiviert) |
+| `sensor.*_<anrufbeantworter>` (je TAM) | Anzahl neuer Nachrichten | `tam_index`, `mode`, `ring_seconds` (wenn die Box antwortet), `phone_numbers` (die eigenen Nummern, für die er annimmt), `stick` (wo er speichert), `messages`: Anrufer, Datum, Dauer (`duration` und `duration_text` wie bei der Anrufliste), gelesen/neu, `has_recording`, `recording_path`, `area_name` (Ort/Land, offline), PhoneBlock-Spamfelder, `reverse_name`/`reverse_category` (Tellows, jeweils falls aktiviert) |
 | `switch.*_<anrufbeantworter>_aktiv` | an/aus | – |
 | `switch.*_umleitung_auf_<ziel>` (je Rufumleitung der Box) | an/aus; schaltet die Rufumleitung ein oder aus | `deflection_id`, `type`, `number`, `to_number`, `mode`, `outgoing`, `phonebook_id` |
 | `switch.*_weckruf_<name>` (je Weckruf der Box, **standardmäßig deaktiviert**: unter Einstellungen → Entitäten einschalten) | an/aus; schaltet den Weckruf ein oder aus | `alarm_clock_index`, `time`, `weekdays`, `phone_name`. Zeit, Tage und Telefon lassen sich über die Schnittstelle der Box nicht ändern, nur an der Box |
@@ -409,7 +409,7 @@ Die Ereignisse lassen sich auch direkt als Automations-Auslöser verwenden:
 | `fritzbox_phone_call` | jede Änderung des Anrufmonitors; zusätzlich ein Folge-Ereignis, wenn Spam-Prüfung/Rückwärtssuche erst später ein Ergebnis liefern | `call_state` (`ringing`/`dialing`/`talking`/`idle`), `direction`, `number`, `name`, `reverse_name`, `device`, `vip`, `is_spam`, `spam_confidence`, `answered`, `duration_formatted`, `ring_duration_formatted`, `enriched` (`true` beim Folge-Ereignis), `call_ref` (Text, gleich im Ereignis und im Folge-Ereignis desselben Anrufs), `lookup_pending` (`true`, wenn beim Klingeln noch ein Folge-Ereignis mit Spam-Prüfung/Rückwärtssuche kommt) |
 | `fritzbox_phone_call_list_changed` | neue oder entfallene Einträge der Anrufliste | `added` (Liste), `added_count`, `removed` |
 | `fritzbox_phone_missed_call` | neue oder entfallene verpasste Anrufe | `added` (Liste), `added_count`, `removed` |
-| `fritzbox_phone_tam_message` | neue oder gelesene/gelöschte AB-Nachrichten | `tam_index`, `tam_name`, `added` (Liste), `added_count`, `removed` |
+| `fritzbox_phone_tam_message` | neue oder gelesene/gelöschte AB-Nachrichten | `tam_index`, `tam_name`, `added` (Liste, je Nachricht mit `duration` und lesbarem `duration_text`), `added_count`, `removed` |
 
 Für Automationen im Editor eignen sich auch die Entitäten `event.*_anruf` und `binary_sensor.*_klingelt`. Jedes Ereignis enthält zusätzlich `config_entry_id` und `host`, um bei mehreren
 FRITZ!Boxen filtern zu können. Beispiel:

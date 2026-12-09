@@ -157,3 +157,24 @@ async def test_other_sensors_per_own_number(hass: HomeAssistant, fake_monitor) -
         is None
     )
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_durations_are_also_given_as_text(hass: HomeAssistant) -> None:
+    """The box's "0:01" reads like a second: the attributes also carry a readable text."""
+    from homeassistant.helpers import entity_registry as er
+
+    box = FakeBox(
+        calls=[make_call("1", duration="0:01"), make_call("2", 2, duration="1:05"), make_call("3", 3, duration="0:00")],
+        tams=[make_tam([make_message(1, duration="0:12")])],
+    )
+    entry = await setup_integration(hass, box)
+    registry = er.async_get(hass)
+
+    calls = hass.states.get(registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_call_list"))
+    assert [(c["duration"], c["duration_text"]) for c in calls.attributes["calls"]] == [
+        ("0:01", "< 1 Min."),
+        ("1:05", "1 Std. 5 Min."),
+        ("0:00", None),
+    ]
+    tam = hass.states.get(registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_tam_0"))
+    assert tam.attributes["messages"][0]["duration_text"] == "12 Min."

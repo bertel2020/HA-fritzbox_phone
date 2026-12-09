@@ -46,7 +46,7 @@ from .callmonitor import normalize_number
 from .geocoding import describe_number
 from .health import describe_error
 from .history import CallHistory
-from .payloads import call_record
+from .payloads import call_record, spoken_duration
 from .phone_numbers import normalize as normalize_phone_number
 from .const import (
     CONF_CALL_LIST_DAYS,
@@ -481,6 +481,7 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
             "spam_confidence": call.spam_confidence,
             "date": call.date,
             "duration": call.duration,
+            "duration_text": spoken_duration(call.duration),
             "is_fax": call.is_fax,
             "is_answering_machine": call.is_tam,
         }
@@ -497,6 +498,7 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
             "spam_confidence": message.spam_confidence,
             "date": message.date,
             "duration": message.duration,
+            "duration_text": spoken_duration(message.duration),
         }
 
     def _update(self) -> FritzBoxPhoneData:

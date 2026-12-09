@@ -6,6 +6,7 @@ All notable changes to this integration are recorded here.
 
 ### Added
 
+- Next to `duration` (as the box sends it, "0:12" is 12 minutes) the duration is also given as readable text in `duration_text` ("12 Min.", "< 1 Min."): in the attributes of the call list and the answering machine and in the events `fritzbox_phone_call_list_changed`, `fritzbox_phone_missed_call` and `fritzbox_phone_tam_message`. The text is German. `duration` is unchanged. The blueprint for new messages uses it.
 - Card: the "N new" chip (call list with answering machine, and answering machine card) is now a filter. A click shows the new messages only, also past the configured number of rows, a second one shows everything again.
 
 ### Fixed

@@ -30,6 +30,7 @@ from .const import (
     EVENT_NUMBER_UNBLOCKED,
     EVENT_TAM_MESSAGE,
 )
+from .payloads import spoken_duration
 
 NAME_CALL_MONITOR = "Anrufmonitor"
 NAME_CALL_LIST = "Anrufliste"
@@ -87,22 +88,6 @@ def _time_of(raw: str | None) -> str | None:
         return datetime.strptime(raw, _DATE_FORMAT_IN).strftime("%H:%M")
     except ValueError:
         return raw
-
-
-def _spoken_duration(raw: str | None) -> str | None:
-    """"12 Min." out of the box's "0:12" (hours:minutes, rounded up)."""
-    if not raw:
-        return None
-    hours, _, minutes = raw.partition(":")
-    if not (hours.isdigit() and minutes.isdigit()):
-        return raw
-    total = int(hours) * 60 + int(minutes)
-    if total == 1:
-        return "< 1 Min."  # the box rounds up: anything from a second to a minute
-    h, m = divmod(total, 60)
-    return " ".join(
-        part for part in (f"{h} Std." if h else "", f"{m} Min." if m else "") if part
-    ) or None
 
 
 def _describe_call_entry(entry: dict[str, Any]) -> str:
@@ -247,7 +232,7 @@ def _describe_tam_message(event: Event) -> dict[str, str]:
     if count == 1 and added:
         entry = added[0]
         text = f"Neue Nachricht von {_party(entry)}"
-        if duration := _spoken_duration(entry.get("duration")):
+        if duration := spoken_duration(entry.get("duration")):
             text += f", Dauer {duration}"
         messages.append(text + _spam_suffix(entry))
     elif count:

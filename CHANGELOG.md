@@ -6,6 +6,7 @@ Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
 ### Neu
 
+- Die Dauer steht neben `duration` (so wie die Box sie liefert, „0:12“ sind 12 Minuten) auch als lesbarer Text in `duration_text` („12 Min.“, „< 1 Min.“): in den Attributen der Anrufliste und des Anrufbeantworters sowie in den Ereignissen `fritzbox_phone_call_list_changed`, `fritzbox_phone_missed_call` und `fritzbox_phone_tam_message`. Der Text ist deutsch. `duration` bleibt unverändert. Der Blueprint für neue Nachrichten nutzt ihn.
 - Karte: Der Chip „N neu“ (Anrufliste mit Anrufbeantworter und AB-Karte) ist jetzt ein Filter. Ein Klick zeigt nur die neuen Nachrichten, auch über die eingestellte Zeilenzahl hinaus, ein zweiter wieder alles.
 
 ### Behoben

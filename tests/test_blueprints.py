@@ -193,9 +193,9 @@ async def test_tam_message_blueprint(hass: HomeAssistant, installed) -> None:
             "tam_index": 0,
             "tam_name": "AB",
             "added": [
-                {"name": "Anna", "number": "030", "area_name": "Berlin", "duration": "1:05", "is_spam": False},
+                {"name": "Anna", "number": "030", "area_name": "Berlin", "duration": "1:05", "duration_text": "1 Std. 5 Min.", "is_spam": False},
                 {"name": None, "number": "0900", "area_name": None, "duration": "0:05", "is_spam": True},
-                {"name": "Bert", "number": "031", "area_name": None, "duration": "0:01", "is_spam": False},
+                {"name": "Bert", "number": "031", "area_name": None, "duration": "0:01", "duration_text": "< 1 Min.", "is_spam": False},
             ],
             "added_count": 2,
             "removed": 0,

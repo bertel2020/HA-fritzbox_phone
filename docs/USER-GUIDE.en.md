@@ -284,7 +284,7 @@ and firmware). Names and icons are translated (German/English).
 | Entity | State | Main attributes |
 |--------|-------|-----------------|
 | `sensor.*_<phonebook>` (one per phonebook) | number of contacts | `contacts`: name, phone numbers incl. type, VIP flag, `has_image` |
-| `sensor.*_call_list` | number of loaded calls | `calls`: type, name, numbers, date, duration, device/port, fax/answering machine flag, `has_recording`, `tam_index`/`tam_message_index` (which answering machine message the call belongs to), `area_name` (place/country, offline), PhoneBlock spam fields, `reverse_name`/`reverse_category` (Tellows, each if enabled) |
+| `sensor.*_call_list` | number of loaded calls | `calls`: type, name, numbers, date, duration (`duration` as the box sends it, e.g. `0:12` = 12 minutes, rounded up; `duration_text` readable, e.g. `12 Min.`, in German), device/port, fax/answering machine flag, `has_recording`, `tam_index`/`tam_message_index` (which answering machine message the call belongs to), `area_name` (place/country, offline), PhoneBlock spam fields, `reverse_name`/`reverse_category` (Tellows, each if enabled) |
 | `sensor.*_missed_calls` | number of missed calls | `calls`: missed calls only |
 | `sensor.*_blocked_numbers` (only if the box offers call barring) | number of blocked numbers | `numbers`, `entries`: name and numbers of each entry. Read every 15 minutes and right after `block_number` / `unblock_number` |
 | `sensor.*_call_list_<number>` (one per own number, only when the loaded calls use more than one) | number of calls of this number | `own_number`, `calls`: like the call list, but only the calls of this number (incoming: the number called, outgoing: the number used) |
@@ -292,7 +292,7 @@ and firmware). Names and icons are translated (German/English).
 | `sensor.*_talk_time_today` | minutes in accepted calls of today | - (the box rounds each call up to the minute) |
 | `sensor.*_spam_calls_today` | calls of today that PhoneBlock rated as spam (only with PhoneBlock enabled) | - |
 | `sensor.*_spam_calls_detected` | running counter of newly detected spam calls for long-term statistics (only with PhoneBlock enabled, survives restarts) | - |
-| `sensor.*_<answering_machine>` (one per TAM) | number of new messages | `tam_index`, `mode`, `ring_seconds` (when the box answers), `phone_numbers` (the own numbers it answers for), `stick` (where it stores), `messages`: caller, date, duration, read/new, `has_recording`, `recording_path`, `area_name` (place/country, offline), PhoneBlock spam fields, `reverse_name`/`reverse_category` (Tellows, each if enabled) |
+| `sensor.*_<answering_machine>` (one per TAM) | number of new messages | `tam_index`, `mode`, `ring_seconds` (when the box answers), `phone_numbers` (the own numbers it answers for), `stick` (where it stores), `messages`: caller, date, duration (`duration` and `duration_text` as in the call list), read/new, `has_recording`, `recording_path`, `area_name` (place/country, offline), PhoneBlock spam fields, `reverse_name`/`reverse_category` (Tellows, each if enabled) |
 | `switch.*_<answering_machine>_active` | on/off | – |
 | `switch.*_forwarding_to_<target>` (one per call forwarding of the box) | on/off; switches the call forwarding on or off | `deflection_id`, `type`, `number`, `to_number`, `mode`, `outgoing`, `phonebook_id` |
 | `switch.*_alarm_clock_<name>` (one per alarm clock of the box, **disabled by default**: enable it under Settings → Entities) | on/off; switches the alarm clock on or off | `alarm_clock_index`, `time`, `weekdays`, `phone_name`. Time, days and phone cannot be changed through the box's interface, only on the box |
@@ -406,7 +406,7 @@ The events can also be used directly as automation triggers:
 | `fritzbox_phone_call` | every change of the call monitor; additionally a follow-up event when spam check/reverse lookup deliver a result only later | `call_state` (`ringing`/`dialing`/`talking`/`idle`), `direction`, `number`, `name`, `reverse_name`, `device`, `vip`, `is_spam`, `spam_confidence`, `answered`, `duration_formatted`, `ring_duration_formatted`, `enriched` (`true` for the follow-up event), `call_ref` (text, the same in the event and the follow-up event of one call), `lookup_pending` (`true` when a follow-up event with spam check/reverse lookup is still to come while it rings) |
 | `fritzbox_phone_call_list_changed` | new or dropped entries of the call list | `added` (list), `added_count`, `removed` |
 | `fritzbox_phone_missed_call` | new or dropped missed calls | `added` (list), `added_count`, `removed` |
-| `fritzbox_phone_tam_message` | new or read/deleted answering machine messages | `tam_index`, `tam_name`, `added` (list), `added_count`, `removed` |
+| `fritzbox_phone_tam_message` | new or read/deleted answering machine messages | `tam_index`, `tam_name`, `added` (list, each message with `duration` and a readable `duration_text`), `added_count`, `removed` |
 
 For automations in the editor, the entities `event.*_call` and `binary_sensor.*_ringing` are also suitable. Each event additionally contains `config_entry_id` and `host`, to be able to filter when there are several
 FRITZ!Boxes. Example:

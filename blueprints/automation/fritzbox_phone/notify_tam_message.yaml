@@ -51,18 +51,8 @@ actions:
                   {{ repeat.item.name or repeat.item.reverse_name or repeat.item.number or 'Unbekannt' }}
                 place: "{{ '(' ~ repeat.item.area_name ~ ')' if repeat.item.area_name else '' }}"
                 duration: >-
-                  {% set parts = (repeat.item.duration or '').split(':') %}
-                  {% if parts | length == 2 %}
-                    {% set total = parts[0] | int(0) * 60 + parts[1] | int(0) %}
-                    {% set h, m = total // 60, total % 60 %}
-                    {% if total == 1 %}
-                      < 1 Min.
-                    {% else %}
-                      {{ ((h ~ ' Std. ') if h else '') ~ ((m ~ ' Min.') if m else '') }}
-                    {% endif %}
-                  {% else %}
-                    {{ repeat.item.duration or '' }}
-                  {% endif %}
+                  {{ repeat.item.duration_text if 'duration_text' in repeat.item
+                     else (repeat.item.duration or '') }}
                 tam_name: "{{ trigger.event.data.tam_name }}"
                 is_spam: "{{ repeat.item.is_spam }}"
             - sequence: !input notify

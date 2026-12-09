@@ -15,9 +15,10 @@ from custom_components.fritzbox_phone.const import (
     DOMAIN,
     EVENT_CALL_LIST_CHANGED,
     EVENT_MISSED_CALL,
+    EVENT_TAM_MESSAGE,
 )
 
-from .common import FakeBox, get_coordinator, make_call, setup_integration
+from .common import FakeBox, get_coordinator, make_call, make_message, make_tam, setup_integration
 
 
 async def test_failed_poll_keeps_data_and_fires_no_events(hass: HomeAssistant) -> None:
@@ -146,3 +147,17 @@ async def test_the_event_loop_never_asks_the_box_for_the_area_code(hass: HomeAss
     # Both would raise if they asked the box.
     coordinator.normalize_number("12345")
     coordinator.get_area_name("12345")
+
+
+async def test_new_message_event_carries_the_duration_as_text(hass: HomeAssistant) -> None:
+    box = FakeBox(tams=[make_tam([make_message(1, new=False)])])
+    entry = await setup_integration(hass, box)
+    events = async_capture_events(hass, EVENT_TAM_MESSAGE)
+
+    box.tams = [make_tam([make_message(2, duration="0:01"), make_message(1, new=False)])]
+    await get_coordinator(hass, entry).async_refresh()
+    await hass.async_block_till_done()
+
+    (event,) = events
+    (added,) = event.data["added"]
+    assert (added["duration"], added["duration_text"]) == ("0:01", "< 1 Min.")
