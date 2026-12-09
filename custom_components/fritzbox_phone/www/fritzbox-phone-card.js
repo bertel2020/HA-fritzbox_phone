@@ -1276,7 +1276,10 @@ class FritzboxPhoneCard extends HTMLElement {
     if (!clickable) return pill;
 
     pill.type = "button";
-    pill.title = t(active ? "show_all" : "only_new");
+    const action = t(active ? "show_all" : "only_new");
+    pill.title = action;
+    // The tooltip is not reliably announced: put the action into the name.
+    pill.setAttribute("aria-label", `${pill.textContent} – ${action}`);
     pill.setAttribute("aria-pressed", String(active));
     if (active) {
       const close = haIcon("mdi:close");
@@ -1925,7 +1928,8 @@ class FritzboxPhoneCard extends HTMLElement {
     list.className = "fb-list";
     list.dataset.listKey = `calls|${entityId}`;
 
-    if (this._config.show_stats !== false) {
+    // The statistics describe all calls, not the filtered messages below.
+    if (this._config.show_stats !== false && !this._ui.onlyNew) {
       const stats = this._buildStats(calls);
       if (stats) body.appendChild(stats);
     }

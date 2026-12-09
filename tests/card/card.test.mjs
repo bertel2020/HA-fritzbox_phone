@@ -746,8 +746,11 @@ test("the new pill filters the list to the new messages", () => {
     const pill = () => root(card).querySelector(".fb-pill");
     const visible = () => [...root(card).querySelectorAll(".fb-row:not(.fb-limit-hidden)")];
 
+    assert.match(pill().getAttribute("aria-label"), /Show new messages only/, entity);
     pill().click();
     assert.equal(pill().getAttribute("aria-pressed"), "true", entity);
+    assert.match(pill().getAttribute("aria-label"), /Show everything again/, entity);
+    assert.equal(root(card).querySelector(".fb-stats-box"), null, "statistics describe the unfiltered list");
     assert.equal(visible().length, 1, entity);
     assert.ok(visible()[0].dataset.key.includes("0309"), "the new one, although past the row limit");
     assert.equal(root(card).querySelector(".fb-more-btn"), null);
