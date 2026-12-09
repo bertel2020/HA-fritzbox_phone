@@ -716,7 +716,7 @@ test("the duration of an answering machine message is spelled out too", () => {
   for (const entity of ["sensor.tam", "sensor.calls"]) {
     const card = mount(window, { entity, tam_entity: "sensor.tam" }, hass);
     const meta = [...root(card).querySelectorAll(".fb-meta")].map((m) => m.textContent).join("|");
-    assert.ok(meta.includes("·1 min"), `${entity}: ${meta}`);
+    assert.ok(meta.includes("·< 1 min"), `${entity}: ${meta}`);
     assert.ok(!meta.includes("0:01"), `${entity}: ${meta}`);
   }
 });

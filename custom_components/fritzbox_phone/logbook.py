@@ -96,7 +96,10 @@ def _spoken_duration(raw: str | None) -> str | None:
     hours, _, minutes = raw.partition(":")
     if not (hours.isdigit() and minutes.isdigit()):
         return raw
-    h, m = divmod(int(hours) * 60 + int(minutes), 60)
+    total = int(hours) * 60 + int(minutes)
+    if total == 1:
+        return "< 1 Min."  # the box rounds up: anything from a second to a minute
+    h, m = divmod(total, 60)
     return " ".join(
         part for part in (f"{h} Std." if h else "", f"{m} Min." if m else "") if part
     ) or None

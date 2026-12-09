@@ -397,7 +397,7 @@ logbook turns this into plain text:
 | `sensor.*_call_list` | New entry: Outgoing call to Max Mustermann (+49301234567) |
 | | 2 entries no longer in the call list (outside the time window or deleted on the FRITZ!Box) |
 | `sensor.*_missed_calls` | Missed call from +49309999999 (Berlin) at 16:10 |
-| `sensor.*_<answering_machine>` | New message from Max Mustermann (+49301234567), duration 1 min |
+| `sensor.*_<answering_machine>` | New message from Max Mustermann (+49301234567), duration < 1 min |
 
 The events can also be used directly as automation triggers:
 

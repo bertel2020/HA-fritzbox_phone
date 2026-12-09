@@ -107,7 +107,7 @@ def test_missed_calls() -> None:
 
 @pytest.mark.parametrize(
     ("raw", "spoken"),
-    [("0:01", "1 Min."), ("1:00", "1 Std."), ("1:05", "1 Std. 5 Min."), ("0:00", None), ("x", "x"), (None, None)],
+    [("0:01", "< 1 Min."), ("0:02", "2 Min."), ("1:00", "1 Std."), ("1:05", "1 Std. 5 Min."), ("0:00", None), ("x", "x"), (None, None)],
 )
 def test_message_duration_is_spelled_out(raw, spoken) -> None:
     assert logbook._spoken_duration(raw) == spoken

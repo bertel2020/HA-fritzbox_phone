@@ -400,7 +400,7 @@ selben Kontext – das Logbuch macht daraus deutschen Klartext:
 | `sensor.*_anrufliste` | Neuer Eintrag: Ausgehender Anruf an Max Mustermann (+49301234567) |
 | | 2 Einträge nicht mehr in der Anrufliste (außerhalb des Zeitfensters oder auf der FRITZ!Box gelöscht) |
 | `sensor.*_verpasste_anrufe` | Verpasster Anruf von +49309999999 (Berlin) um 16:10 |
-| `sensor.*_<anrufbeantworter>` | Neue Nachricht von Max Mustermann (+49301234567), Dauer 1 Min. |
+| `sensor.*_<anrufbeantworter>` | Neue Nachricht von Max Mustermann (+49301234567), Dauer < 1 Min. |
 
 Die Ereignisse lassen sich auch direkt als Automations-Auslöser verwenden:
 

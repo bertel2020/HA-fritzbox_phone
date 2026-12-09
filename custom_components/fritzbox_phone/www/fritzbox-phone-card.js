@@ -77,6 +77,7 @@ const TEXTS = {
     d_end: "Ende",
     d_duration: "Dauer",
     dur_m: "{m} Min.",
+    dur_lt1: "< 1 Min.",
     dur_h: "{h} Std.",
     dur_hm: "{h} Std. {m} Min.",
     d_place: "Ort/Land",
@@ -214,6 +215,7 @@ const TEXTS = {
     d_end: "End",
     d_duration: "Duration",
     dur_m: "{m} min",
+    dur_lt1: "< 1 min",
     dur_h: "{h} h",
     dur_hm: "{h} h {m} min",
     d_place: "Place/country",
@@ -688,6 +690,8 @@ function formatCallDuration(t, value) {
   const minutes = parseCallDurationMinutes(value);
   if (minutes == null) return value || null;
   if (minutes === 0) return null;
+  // The box rounds up: "0:01" is anything from a second to a minute.
+  if (minutes === 1) return t("dur_lt1");
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   if (!h) return t("dur_m", { m });
