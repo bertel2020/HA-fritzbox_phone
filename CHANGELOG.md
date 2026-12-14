@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
+## Unveröffentlicht
+
+### Behoben
+
+- Telefonbuch: Umlaute, ß und andere Sonderzeichen in Namen kamen beim Anlegen oder Ändern eines Kontakts verstümmelt auf der FRITZ!Box an. Bereits falsch gespeicherte Namen einmal neu eintragen. (#19)
+
 ## 2.8.0 – 2026-12-09
 
 ### Neu

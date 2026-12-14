@@ -2,6 +2,12 @@
 
 All notable changes to this integration are recorded here.
 
+## Unreleased
+
+### Fixed
+
+- Phonebook: umlauts, ß and other special characters in names arrived garbled on the FRITZ!Box when a contact was added or changed. Enter names that are already stored wrongly once more. (#19)
+
 ## 2.8.0 – 2026-12-09
 
 ### Added

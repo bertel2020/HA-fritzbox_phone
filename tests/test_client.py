@@ -115,6 +115,14 @@ def test_add_contact_sends_a_phonebook_entry() -> None:
     assert contact.findtext("telephony/number") == "030 5"
 
 
+def test_umlauts_reach_the_box_as_character_references() -> None:
+    client, box = _client({"SetPhonebookEntryUID": {"NewPhonebookEntryUniqueID": "42"}})
+    client.add_contact("030 5", "Äöüß & Co")
+    data = box.actions[-1][2]["NewPhonebookEntryData"]
+    assert data.isascii() and "&#196;&#246;&#252;&#223; &amp; Co" in data
+    assert ET.fromstring(data).findtext("person/realName") == "Äöüß & Co"
+
+
 ENTRY = (
     "<contact><category>1</category><person><realName>Maria</realName>"
     "<imageURL>/i.jpg</imageURL></person>"

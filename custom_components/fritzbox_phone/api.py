@@ -79,6 +79,14 @@ def _without_xml_secrets(text: str) -> str:
     return ET.tostring(root, encoding="unicode")
 
 
+def _entry_xml(contact: ET.Element) -> str:
+    """A phonebook entry as sent to the box: pure ASCII, umlauts as character references.
+
+    The box misreads UTF-8 in NewPhonebookEntryData and stores "Ä" as mojibake (issue #19).
+    """
+    return ET.tostring(contact, encoding="us-ascii").decode("ascii")
+
+
 class RecordingTooLarge(ValueError):
     """The box offered a recording bigger than MAX_RECORDING_BYTES."""
 
@@ -539,7 +547,7 @@ class FritzBoxPhoneClient:
             ONTEL_SERVICE,
             "SetPhonebookEntryUID",
             NewPhonebookID=phonebook_id,
-            NewPhonebookEntryData=ET.tostring(contact, encoding="unicode"),
+            NewPhonebookEntryData=_entry_xml(contact),
         )
         return info.get("NewPhonebookEntryUniqueID")
 
@@ -624,7 +632,7 @@ class FritzBoxPhoneClient:
             ONTEL_SERVICE,
             "SetPhonebookEntryUID",
             NewPhonebookID=phonebook_id,
-            NewPhonebookEntryData=ET.tostring(contact, encoding="unicode"),
+            NewPhonebookEntryData=_entry_xml(contact),
         )
         new_id = answer.get("NewPhonebookEntryUniqueID")
         if not new_id or str(new_id) == str(contact_id):
@@ -847,7 +855,7 @@ class FritzBoxPhoneClient:
         self._call(
             ONTEL_SERVICE,
             "SetCallBarringEntry",
-            NewPhonebookEntryData=ET.tostring(contact, encoding="unicode"),
+            NewPhonebookEntryData=_entry_xml(contact),
         )
         return True
 
