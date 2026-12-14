@@ -6,7 +6,8 @@ Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
 ### Behoben
 
-- Telefonbuch: Umlaute, ß und andere Sonderzeichen in Namen kamen beim Anlegen oder Ändern eines Kontakts verstümmelt auf der FRITZ!Box an. Bereits falsch gespeicherte Namen einmal neu eintragen. (#19)
+- Telefonbuch und Rufsperre: Umlaute, ß und andere Sonderzeichen in Namen kamen verstümmelt auf der FRITZ!Box an, beim Anlegen oder Ändern eines Kontakts und beim Sperren einer Nummer. Auch das bloße Hinzufügen einer Nummer konnte vorhandene Umlaute zerstören, selbst bei Namen, die direkt an der Box eingegeben wurden. Bereits falsch gespeicherte Namen einmal neu eintragen. (#19)
+- Steuerzeichen in Namen oder E-Mail-Adressen werden entfernt, statt einen ungültigen Eintrag an die Box zu schicken.
 
 ## 2.8.0 – 2026-12-09
 

@@ -79,11 +79,21 @@ def _without_xml_secrets(text: str) -> str:
     return ET.tostring(root, encoding="unicode")
 
 
+_NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+
+
 def _entry_xml(contact: ET.Element) -> str:
     """A phonebook entry as sent to the box: pure ASCII, umlauts as character references.
 
     The box misreads UTF-8 in NewPhonebookEntryData and stores "Ä" as mojibake (issue #19).
+
+    Characters XML cannot carry at all (control characters, ...) are dropped.
     """
+    for element in contact.iter():
+        if element.text:
+            element.text = _NOT_XML.sub("", element.text)
+        for name, value in element.attrib.items():
+            element.set(name, _NOT_XML.sub("", value))
     return ET.tostring(contact, encoding="us-ascii").decode("ascii")
 
 

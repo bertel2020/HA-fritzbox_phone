@@ -5,6 +5,7 @@ import threading
 from xml.etree import ElementTree as ET
 
 from fritzconnection.core.exceptions import FritzActionError, FritzArrayIndexError, FritzSecurityError
+from fritzconnection.core.soaper import preprocess_arguments
 import pytest
 import requests
 
@@ -121,6 +122,35 @@ def test_umlauts_reach_the_box_as_character_references() -> None:
     data = box.actions[-1][2]["NewPhonebookEntryData"]
     assert data.isascii() and "&#196;&#246;&#252;&#223; &amp; Co" in data
     assert ET.fromstring(data).findtext("person/realName") == "Äöüß & Co"
+
+
+def test_the_entry_survives_fritzconnections_escaping() -> None:
+    client, box = _client({"SetPhonebookEntryUID": {}})
+    client.add_contact("030 5", "Äöüß € 😀")
+    sent = preprocess_arguments({"d": box.actions[-1][2]["NewPhonebookEntryData"]})["d"]
+    assert sent.isascii()
+    # The box unpacks twice: the SOAP envelope, then the entry inside it.
+    entry = ET.fromstring(ET.fromstring(f"<d>{sent}</d>").text)
+    assert entry.findtext("person/realName") == "Äöüß € 😀"
+
+
+def test_characters_xml_cannot_carry_are_dropped() -> None:
+    client, box = _client({"SetPhonebookEntryUID": {}})
+    client.add_contact("030 5", "A\x00n\x01n\x1fa\ufffe")
+    data = box.actions[-1][2]["NewPhonebookEntryData"]
+    assert ET.fromstring(data).findtext("person/realName") == "Anna"
+
+
+def test_umlauts_already_in_an_entry_are_written_back_as_references() -> None:
+    client, box = _client(
+        {
+            "GetPhonebookEntryUID": {"NewPhonebookEntryData": ENTRY.replace("Maria", "Müller")},
+            "SetPhonebookEntryUID": {"NewPhonebookEntryUniqueID": "12"},
+        }
+    )
+    client.add_number_to_contact("12", "030 77")
+    data = box.actions[-1][2]["NewPhonebookEntryData"]
+    assert data.isascii() and "M&#252;ller" in data
 
 
 ENTRY = (

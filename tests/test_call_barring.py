@@ -61,6 +61,13 @@ def test_block_without_a_name_uses_the_number_and_escapes_markup() -> None:
     assert ET.fromstring(box.actions[-1][1]["NewPhonebookEntryData"]).findtext("person/realName") == "030 123456"
 
 
+def test_block_sends_umlauts_as_character_references() -> None:
+    client, box = _client([])
+    client.block_number("030 123456", "Büro")
+    data = box.actions[-1][1]["NewPhonebookEntryData"]
+    assert data.isascii() and "B&#252;ro" in data
+
+
 def test_block_skips_a_number_that_is_blocked_in_another_spelling() -> None:
     client, box = _client([_entry("7", "+49 30 123456")])
     assert client.block_number("030123456") is False

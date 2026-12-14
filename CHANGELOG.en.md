@@ -6,7 +6,8 @@ All notable changes to this integration are recorded here.
 
 ### Fixed
 
-- Phonebook: umlauts, ß and other special characters in names arrived garbled on the FRITZ!Box when a contact was added or changed. Enter names that are already stored wrongly once more. (#19)
+- Phonebook and call barring: umlauts, ß and other special characters in names arrived garbled on the FRITZ!Box when a contact was added or changed and when a number was blocked. Merely adding a number could also garble existing umlauts, even in names typed in on the box itself. Enter names that are already stored wrongly once more. (#19)
+- Control characters in names or e-mail addresses are removed instead of sending the box an invalid entry.
 
 ## 2.8.0 – 2026-12-09
 
