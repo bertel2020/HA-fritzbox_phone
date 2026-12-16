@@ -70,3 +70,34 @@ async def test_phonebook_is_not_downloaded_on_every_poll(hass: HomeAssistant) ->
     coordinator._phonebooks_fetched -= 1000
     await coordinator.async_refresh()
     assert fetches == 1
+
+
+async def test_a_name_that_is_only_the_callers_number_is_unknown(hass: HomeAssistant) -> None:
+    entry = await setup_integration(hass, FakeBox())
+    coordinator = get_coordinator(hass, entry)
+    is_number = coordinator._name_is_number
+
+    # The box echoes the number, in another spelling than the caller's.
+    assert is_number("+49 151 234567", "0151234567")
+    assert is_number("0151/234567", "0151234567")
+    # Real names stay, also digit-only ones for another number.
+    assert not is_number("Müller 2", "0151234567")
+    assert not is_number("110", "0151234567")
+    assert not is_number("0800-FIRMA", "08003476")
+    assert not is_number(None, "0151234567")
+    assert not is_number("+49 151 234567", None)
+
+
+async def test_number_names_are_dropped_from_calls_and_messages(hass: HomeAssistant) -> None:
+    from types import SimpleNamespace
+
+    entry = await setup_integration(hass, FakeBox(phonebooks=[make_phonebook(("110", "0301111"))]))
+    coordinator = get_coordinator(hass, entry)
+    call = SimpleNamespace(type=2, name="+49 151 234567", caller="0151234567", caller_number="0151234567")
+    known = SimpleNamespace(type=1, name=None, caller="0301111", caller_number="0301111")
+    message = SimpleNamespace(name="+49 151 234567", number="0151234567", inbook=True)
+    coordinator._fill_names_from_phonebooks([call, known], [SimpleNamespace(messages=[message])])
+
+    assert call.name is None
+    assert known.name == "110"
+    assert message.name is None and message.inbook is False

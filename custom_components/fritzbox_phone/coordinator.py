@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import timedelta
 import asyncio
 import logging
+import re
 import time
 from typing import Any
 from xml.etree import ElementTree as ET
@@ -700,16 +701,39 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
         the answering machine often shows a known contact as unknown.
         """
         for call in calls:
-            if call.name or call.type == OUTGOING_CALL_TYPE:
+            if call.type == OUTGOING_CALL_TYPE:
                 continue
-            if number := call.caller_number or call.caller:
-                call.name = self.resolve_contact(number)[0] or call.name
+            number = call.caller_number or call.caller
+            if call.name and self._name_is_number(call.name, number):
+                call.name = None
+            if call.name or not number:
+                continue
+            name = self.resolve_contact(number)[0]
+            call.name = None if self._name_is_number(name, number) else name
         for tam in tams:
             for message in tam.messages:
+                if message.name and self._name_is_number(message.name, message.number):
+                    message.name = None
+                    message.inbook = False
                 if not message.name and message.number:
-                    if name := self.resolve_contact(message.number)[0]:
+                    name = self.resolve_contact(message.number)[0]
+                    if name and not self._name_is_number(name, message.number):
                         message.name = name
                         message.inbook = True
+
+    def _name_is_number(self, name: str | None, number: str | None) -> bool:
+        """True if a "name" is just the caller's own number.
+
+        The box (or a phonebook entry) may echo the number as the name for a
+        caller nobody named; that must count as unknown, or the card hides
+        "Unknown" and "Add to phonebook". Only the same number counts, so a
+        contact called "110" for another number stays a name.
+        """
+        if not name or not number or re.fullmatch(r"[\d\s+\-/().*#]+", name.strip()) is None:
+            return False
+        return bool(
+            (canonical := self.normalize_number(name)) and canonical == self.normalize_number(number)
+        ) or normalize_number(name) == normalize_number(number)
 
     def _enrich_calls_with_area_info(self, calls: list[CallEntry]) -> None:
         # Always on - purely local/offline lookup, no network call and no

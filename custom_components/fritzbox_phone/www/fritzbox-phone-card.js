@@ -730,8 +730,16 @@ function dialableNumber(value) {
   return /\d/.test(cleaned) ? cleaned : "";
 }
 
+// A "name" that is only the caller's own number (the box may echo it, also
+// in older history entries) is no name: the card shows "Unknown" and offers
+// "Add to phonebook". A contact "110" for another number stays a name.
+function nameIsNumber(name, number) {
+  if (!name || !number || !/^[\d\s+\-/().*#]+$/.test(String(name).trim())) return false;
+  return numbersLikelyMatch(name, number);
+}
+
 function displayName(t, name, reverseName, number) {
-  if (name) return name;
+  if (name && !nameIsNumber(name, number)) return name;
   if (reverseName) return reverseName;
   return number ? t("unknown_number", { number }) : t("unknown");
 }
@@ -1552,7 +1560,7 @@ class FritzboxPhoneCard extends HTMLElement {
         });
         return button;
       };
-      if (!item.name) bar.appendChild(make("mdi:account-plus", "add_contact", "contact"));
+      if (!item.name || nameIsNumber(item.name, number)) bar.appendChild(make("mdi:account-plus", "add_contact", "contact"));
       if (!outgoing) bar.appendChild(make("mdi:phone-off", "block", "block"));
     }
     if (bar.childElementCount > 0) details.appendChild(bar);
