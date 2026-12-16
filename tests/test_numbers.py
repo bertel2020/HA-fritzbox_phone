@@ -101,3 +101,12 @@ async def test_number_names_are_dropped_from_calls_and_messages(hass: HomeAssist
     assert call.name is None
     assert known.name == "110"
     assert message.name is None and message.inbook is False
+
+
+async def test_a_phonebook_entry_named_like_its_number_is_unknown(hass: HomeAssistant) -> None:
+    entry = await setup_integration(
+        hass, FakeBox(phonebooks=[make_phonebook(("+49 151 234567", "0151234567"), ("110", "0301111"))])
+    )
+    coordinator = get_coordinator(hass, entry)
+    assert coordinator.resolve_contact("0151234567") == (None, False)
+    assert coordinator.resolve_contact("0301111") == ("110", False)

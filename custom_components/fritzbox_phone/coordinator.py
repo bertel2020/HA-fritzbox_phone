@@ -904,6 +904,17 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
     def resolve_contact(self, number: str) -> tuple[str | None, bool]:
         """Look up a phone number in the currently loaded phonebooks.
 
+        An entry whose name is just this number is no contact (see
+        `_name_is_number`), so it counts as unknown.
+        """
+        name, vip = self._lookup_contact(number)
+        if self._name_is_number(name, number):
+            return None, False
+        return name, vip
+
+    def _lookup_contact(self, number: str) -> tuple[str | None, bool]:
+        """Look up a phone number in the currently loaded phonebooks.
+
         Returns (name, vip) or (None, False) if unknown. The number is
         compared in canonical (E.164) form, so national, international and
         local-area spellings of the same number all match. The plain-digit
