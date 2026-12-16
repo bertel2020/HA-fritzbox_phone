@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
 ## Unveröffentlicht
 
+### Neu
+
+- Neuer Sensor „Neue Anrufe“ zählt eingehende und verpasste Anrufe seit dem letzten Markieren als gesehen (ausgehende und abgewiesene zählen nie). Zurücksetzen mit dem neuen Button „Anrufe als gesehen markieren“, dem Dienst `fritzbox_phone.mark_calls_seen` oder automatisch über die Karte (Option `mark_seen_entity`, drückt den Button, sobald die Liste angezeigt wird). Der Stand übersteht Neustarts. Ideal als Chip-Zähler. (#20)
+- Karte (Anrufliste): Option `hidden_types` blendet Anruftypen (`outgoing`, `incoming`, `missed`, `answering_machine`) beim Öffnen aus; sie lassen sich über die Legende wieder einschalten (ohne Legende wirkt die Option nicht). (#20)
+
 ### Behoben
 
 - Anrufliste und Anrufbeantworter: Trug die Box bei einem unbekannten Anrufer die Nummer selbst als Namen ein (oder stand sie so im Telefonbuch), zeigte die Karte die Nummer statt „Unbekannt“ und bot „Ins Telefonbuch“ nicht an. Ein Name, der nur die Nummer des Anrufers ist, gilt jetzt als unbekannt, auch bei älteren Einträgen im Anrufverlauf. Das gilt auch für den Live-Anrufmonitor und die häufigsten Anrufer der Statistik. Das gilt auch für ausgehende Anrufe. Ein echter Name für dieselbe Nummer hat Vorrang vor einem Eintrag, der nur die Nummer als Namen trägt, und die VIP-Markierung bleibt erhalten. Ein Kontakt mit einem Namen aus Ziffern für eine andere Nummer bleibt erhalten. (#19)

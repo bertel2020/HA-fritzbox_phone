@@ -60,6 +60,7 @@ async def async_setup_entry(
     entities: list[SensorEntity] = [
         FritzBoxCallListSensor(coordinator, entry),
         FritzBoxMissedCallsSensor(coordinator, entry),
+        FritzBoxNewCallsSensor(coordinator, entry),
         FritzBoxCallsTodaySensor(coordinator, entry),
         FritzBoxTalkTimeTodaySensor(coordinator, entry),
         FritzBoxPhonesSensor(coordinator, entry),
@@ -297,6 +298,88 @@ class FritzBoxMissedCallsSensor(FritzBoxPhoneEntity, SensorEntity):
         return {"calls": [call_to_dict(call) for call in self._missed]}
 
 
+class FritzBoxNewCallsSensor(FritzBoxPhoneEntity, RestoreSensor):
+    """Incoming and missed calls that turned up since the list was last marked as seen.
+
+    Marking as seen (the "Mark calls as seen" button, the service, or the
+    dashboard card when it shows the list) remembers the ids of the calls
+    listed at that moment; everything else on the list is new. Ids do not
+    depend on the clock, so a call in the same minute as the marking still
+    counts. The marker survives restarts; on the very first start nothing
+    counts as new. Outgoing calls (also active ones) and calls the box
+    rejected are never new.
+    """
+
+    _attr_translation_key = "new_calls"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"calls", "seen_ids"})
+
+    def __init__(self, coordinator: FritzBoxPhoneCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_new_calls"
+        self._seen_ids: set[str] | None = None
+        self._seen_at: str | None = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (last := await self.async_get_last_state()) is not None:
+            ids = last.attributes.get("seen_ids")
+            if isinstance(ids, list):
+                self._seen_ids = {str(call_id) for call_id in ids}
+                self._seen_at = last.attributes.get("seen_at")
+        if self._seen_ids is None:
+            self._remember_current()
+        self.coordinator.new_calls_sensor = self
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self.coordinator.new_calls_sensor is self:
+            self.coordinator.new_calls_sensor = None
+        await super().async_will_remove_from_hass()
+
+    def _remember_current(self) -> None:
+        self._seen_ids = {call.id for call in self._source_calls}
+        self._seen_at = dt_util.now().isoformat(timespec="seconds")
+
+    @callback
+    def mark_seen(self) -> None:
+        self._remember_current()
+        self.async_write_ha_state()
+
+    async def async_mark_calls_seen(self) -> None:
+        self.mark_seen()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        # Ids the box dropped from its list never come back: forget them.
+        if self._seen_ids:
+            self._seen_ids &= {call.id for call in self._source_calls}
+        super()._handle_coordinator_update()
+
+    @property
+    def _new(self) -> list[CallEntry]:
+        seen = self._seen_ids or set()
+        return [
+            call
+            for call in self._source_calls
+            if call.id not in seen and call.type not in _NEVER_NEW_CALL_TYPES
+        ]
+
+    @property
+    def native_value(self) -> int:
+        return len(self._new)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "seen_at": self._seen_at,
+            "seen_ids": sorted(self._seen_ids or ()),
+            "calls": [call_to_dict(call) for call in self._new],
+            **self._privacy_attributes,
+        }
+
+
+# Outgoing, active outgoing and rejected calls: the user made or never got them.
+_NEVER_NEW_CALL_TYPES = frozenset({OUTGOING_CALL_TYPE, 10, 11})
 _AVM_DATE_FORMAT = "%d.%m.%y %H:%M"
 _TALK_TIME_CALL_TYPES = {1, 3}  # incoming and outgoing calls that were connected
 

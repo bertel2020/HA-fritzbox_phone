@@ -613,6 +613,8 @@ Fehler als Home-Assistant-Hinweis statt als Dialog.
 | `title` | Name der Entität | Kartentitel überschreiben |
 | `rows` | 8 | Anrufliste/Anrufbeantworter/Telefonbuch: Anzahl angezeigter Zeilen; ältere Anrufe und Nachrichten zeigt „N weitere anzeigen“ unter der Liste |
 | `show_legend` | an | Nur Anrufliste: farbige Legende (Ausgehend/Eingehend/Verpasst) über der Liste |
+| `mark_seen_entity` | – | Nur Anrufliste: Button „Anrufe als gesehen markieren“; die Karte drückt ihn, sobald die Liste kurz angezeigt wurde (nicht in der Editor-Vorschau). Setzt den Sensor „Neue Anrufe“ zurück |
+| `hidden_types` | – | Nur Anrufliste: Liste aus `outgoing`, `incoming`, `missed`, `answering_machine`, die beim Öffnen ausgeblendet ist (über die Legende wieder einschaltbar) |
 | `tam_entity` | – (optional) | Nur Anrufliste: verknüpfter `sensor.*_<anrufbeantworter>` - Anrufe, die dorthin gingen, bekommen Play/Löschen direkt in ihrer Zeile |
 | `show_stats` | an | Nur Anrufliste: Zusammenfassung „Heute: x Anrufe, y verpasst" mit Umschalter auf 7 oder 30 Tage (dann mit einem Balken je Tag) |
 | `show_dial` | an | Anrufliste, Anrufbeantworter, Telefonbuch: „Zurückrufen"-Knöpfe, im Telefonbuch „Anrufen" (über `fritzbox_phone.dial`) |

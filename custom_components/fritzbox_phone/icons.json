@@ -87,6 +87,9 @@
           "dialing": "mdi:phone-outgoing",
           "talking": "mdi:phone-in-talk"
         }
+      },
+      "new_calls": {
+        "default": "mdi:phone-plus"
       }
     },
     "switch": {
@@ -144,6 +147,11 @@
     "event": {
       "call": {
         "default": "mdi:phone-log"
+      }
+    },
+    "button": {
+      "mark_calls_seen": {
+        "default": "mdi:check-all"
       }
     }
   },

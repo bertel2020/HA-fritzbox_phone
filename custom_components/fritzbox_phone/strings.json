@@ -202,6 +202,9 @@
           "dialing": "Dialing",
           "talking": "Talking"
         }
+      },
+      "new_calls": {
+        "name": "New calls"
       }
     },
     "select": {
@@ -262,6 +265,11 @@
             }
           }
         }
+      }
+    },
+    "button": {
+      "mark_calls_seen": {
+        "name": "Mark calls as seen"
       }
     }
   },
@@ -501,6 +509,10 @@
       "name": "Read the phone data raw",
       "description": "Returns the box's raw answers to the phone requests (dial help, phone ports, IP phones, DECT handsets), without passwords or SIP credentials. For diagnosis when a phone is shown wrongly.",
       "fields": {}
+    },
+    "mark_calls_seen": {
+      "name": "Mark calls as seen",
+      "description": "Sets the \"New calls\" sensor back to 0."
     }
   },
   "exceptions": {
@@ -536,6 +548,9 @@
     },
     "hidden_phone": {
       "message": "The phone \"{phone}\" is hidden in the options and cannot be used here."
+    },
+    "no_new_calls_sensor": {
+      "message": "This action only works with the \"New calls\" sensor."
     }
   },
   "issues": {

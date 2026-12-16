@@ -146,6 +146,8 @@ const TEXTS = {
     e_title: "Titel (optional, Standard: Name der Entität)",
     e_rows: "Anzahl Zeilen",
     e_show_legend: "Filter-Legende anzeigen",
+    e_hidden_types: "Beim Öffnen ausgeblendet (Filter vorbelegen, braucht die Legende)",
+    e_mark_seen_entity: "Button „Anrufe als gesehen markieren“ (optional) - wird gedrückt, sobald die Liste angezeigt wird",
     e_show_stats: "Zusammenfassung anzeigen (heute, 7 oder 30 Tage)",
     e_show_dial: "Anruf-Knöpfe anzeigen",
     e_dial_phone: "Telefon für Rückrufe",
@@ -284,6 +286,8 @@ const TEXTS = {
     e_title: "Title (optional, default: entity name)",
     e_rows: "Number of rows",
     e_show_legend: "Show filter legend",
+    e_hidden_types: "Hidden when opened (preset filters, needs the legend)",
+    e_mark_seen_entity: "\"Mark calls as seen\" button (optional) - pressed once the list is shown",
     e_show_stats: "Show the summary (today, 7 or 30 days)",
     e_show_dial: "Show call buttons",
     e_dial_phone: "Phone for call backs",
@@ -1071,6 +1075,9 @@ class FritzboxPhoneCard extends HTMLElement {
     this._config.rows = Number.isFinite(rows) && rows >= 1 ? Math.min(rows, 50) : DEFAULT_ROWS;
     // The filter belongs to the entities it was switched on for.
     this._ui.onlyNew = null;
+    // A changed preset of hidden call types applies at once.
+    this._ui.filters = null;
+    this._ui.abFilterSeen = false;
     this._lastStateObj = undefined;
     this._render();
   }
@@ -1116,7 +1123,23 @@ class FritzboxPhoneCard extends HTMLElement {
     this._render();
   }
 
+  // With `mark_seen_entity` the shown list counts as seen: press the button
+  // once the card has been visible for a moment (not in the editor preview,
+  // where editing the card would reset the counter).
+  _scheduleMarkSeen() {
+    const entityId = this._config.mark_seen_entity;
+    if (!entityId || this._markSeenTimer) return;
+    if (this.closest("hui-card-preview, hui-dialog-edit-card, hui-card-options")) return;
+    this._markSeenTimer = setTimeout(() => {
+      this._markSeenTimer = null;
+      if (!this.isConnected || document.visibilityState !== "visible" || !this._hass) return;
+      this._hass.callService("button", "press", { entity_id: entityId }).catch(() => {});
+    }, 3000);
+  }
+
   disconnectedCallback() {
+    clearTimeout(this._markSeenTimer);
+    this._markSeenTimer = null;
     this._stopCallMonitorTimer();
     clearTimeout(this._midnightTimer);
     for (const timer of this._revealed.values()) clearTimeout(timer);
@@ -1932,13 +1955,24 @@ class FritzboxPhoneCard extends HTMLElement {
     const body = document.createElement("div");
     body.className = "fb-calls-body";
     const allTypes = ["fb-out", "fb-in", "fb-miss", ...(tamContext ? ["fb-ab"] : [])];
-    if (!this._ui.filters) this._ui.filters = new Set(allTypes);
+    // Types the card config hides at first; the legend still switches them on.
+    // Without the legend there would be no way to switch them back on.
+    const hiddenTypes =
+      this._config.show_legend !== false && Array.isArray(this._config.hidden_types)
+        ? this._config.hidden_types
+        : [];
+    const hidden = new Set(
+      hiddenTypes.map(
+        (type) => HIDDEN_TYPE_CLASSES[type]
+      )
+    );
+    if (!this._ui.filters) this._ui.filters = new Set(allTypes.filter((cls) => !hidden.has(cls)));
     const activeTypes = this._ui.filters;
     // The AB filter appears once an answering machine is known; switch it on
     // only that first time so the user can still turn it off.
     if (tamContext && !this._ui.abFilterSeen) {
       this._ui.abFilterSeen = true;
-      activeTypes.add("fb-ab");
+      if (!hidden.has("fb-ab")) activeTypes.add("fb-ab");
     }
 
     const list = document.createElement("div");
@@ -1956,6 +1990,7 @@ class FritzboxPhoneCard extends HTMLElement {
       );
     }
     body.appendChild(list);
+    this._scheduleMarkSeen();
 
     if (calls.length === 0 && !(tamContext && tamContext.messages.length)) {
       list.appendChild(emptyNotice(t("no_calls")));
@@ -2670,6 +2705,14 @@ class FritzboxPhoneCard extends HTMLElement {
   }
 }
 
+// Values of the card option `hidden_types` -> the legend's filter classes.
+const HIDDEN_TYPE_CLASSES = {
+  outgoing: "fb-out",
+  incoming: "fb-in",
+  missed: "fb-miss",
+  answering_machine: "fb-ab",
+};
+
 class FritzboxPhoneCardEditor extends HTMLElement {
   setConfig(config) {
     this._config = config;
@@ -2743,6 +2786,25 @@ class FritzboxPhoneCardEditor extends HTMLElement {
     if (kind === "calls") {
       schema.push(
         { name: "show_legend", selector: { boolean: {} } },
+        {
+          name: "mark_seen_entity",
+          selector: { entity: { domain: "button", integration: "fritzbox_phone" } },
+        },
+        {
+          name: "hidden_types",
+          selector: {
+            select: {
+              multiple: true,
+              mode: "list",
+              options: [
+                { value: "outgoing", label: t("legend_out") },
+                { value: "incoming", label: t("legend_in") },
+                { value: "missed", label: t("legend_miss") },
+                { value: "answering_machine", label: t("legend_ab") },
+              ],
+            },
+          },
+        },
         { name: "show_stats", selector: { boolean: {} } },
         { name: "tam_entity", selector: tamEntities }
       );

@@ -90,6 +90,7 @@ NUMBER_TYPES = ["home", "mobile", "work", "fax_work", "other"]
 SERVICE_BLOCK_NUMBER = "block_number"
 SERVICE_UNBLOCK_NUMBER = "unblock_number"
 SERVICE_MARK_MESSAGE_READ = "mark_message_read"
+SERVICE_MARK_CALLS_SEEN = "mark_calls_seen"
 SERVICE_DELETE_MESSAGE = "delete_message"
 SERVICE_PLAY_MESSAGE = "play_message"
 

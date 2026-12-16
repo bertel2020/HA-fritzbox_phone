@@ -1,6 +1,8 @@
 """Entity discovery, device info and recorder exclusions."""
 from __future__ import annotations
 
+from datetime import datetime
+
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
@@ -178,3 +180,66 @@ async def test_durations_are_also_given_as_text(hass: HomeAssistant) -> None:
     ]
     tam = hass.states.get(registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_tam_0"))
     assert tam.attributes["messages"][0]["duration_text"] == "12 Min."
+
+
+async def _new_calls_setup(hass: HomeAssistant, calls):
+    from homeassistant.helpers import entity_registry as er
+
+    box = FakeBox(calls=calls)
+    entry = await setup_integration(hass, box)
+    registry = er.async_get(hass)
+    sensor_id = registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_new_calls")
+    button_id = registry.async_get_entity_id("button", DOMAIN, f"{entry.entry_id}_mark_calls_seen")
+    assert sensor_id and button_id
+    return box, entry, sensor_id, button_id
+
+
+async def test_new_calls_count_until_marked_seen(hass: HomeAssistant) -> None:
+    box, entry, sensor_id, button_id = await _new_calls_setup(
+        hass, [make_call("1", 1), make_call("2", 3)]
+    )
+    # Nothing is new on the first start.
+    assert hass.states.get(sensor_id).state == "0"
+
+    # Same minute as the marking, outgoing, active outgoing and rejected calls.
+    box.calls = [
+        make_call("5", 1),
+        make_call("4", 3),
+        make_call("3", 11),
+        make_call("6", 10),
+        make_call("7", 2),
+        make_call("1", 1),
+        make_call("2", 3),
+    ]
+    await get_coordinator(hass, entry).async_refresh()
+    await hass.async_block_till_done()
+    state = hass.states.get(sensor_id)
+    assert state.state == "2"
+    assert [c["id"] for c in state.attributes["calls"]] == ["5", "7"]
+
+    await hass.services.async_call("button", "press", {"entity_id": button_id}, blocking=True)
+    assert hass.states.get(sensor_id).state == "0"
+
+    box.calls = [make_call("8", 1), *box.calls]
+    await get_coordinator(hass, entry).async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(sensor_id).state == "1"
+
+    await hass.services.async_call(
+        DOMAIN, "mark_calls_seen", {"entity_id": sensor_id}, blocking=True
+    )
+    assert hass.states.get(sensor_id).state == "0"
+
+
+async def test_new_calls_marker_survives_a_restart(hass: HomeAssistant) -> None:
+    from pytest_homeassistant_custom_component.common import mock_restore_cache
+    from homeassistant.core import State
+
+    calls = [make_call("1", 1), make_call("2", 2)]
+    mock_restore_cache(
+        hass,
+        [State("sensor.mock_title_new_calls", "0", {"seen_ids": ["1"], "seen_at": "x"})],
+    )
+    _box, _entry, sensor_id, _button = await _new_calls_setup(hass, calls)
+    assert sensor_id == "sensor.mock_title_new_calls"
+    assert hass.states.get(sensor_id).state == "1"

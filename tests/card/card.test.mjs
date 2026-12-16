@@ -1322,3 +1322,44 @@ test("an invalid row count falls back to the default", () => {
   assert.equal(visible({ entity: "sensor.calls", rows: "3" }), 3);
   assert.equal(visible({ entity: "sensor.calls", rows: 500 }), 10);
 });
+
+test("hidden_types presets the legend filters when the list opens", () => {
+  const window = load();
+  const calls = [call("1"), call("2", { type: "outgoing" })];
+  const hass = makeHass({ "sensor.calls": state("sensor.calls", "2", { calls }) });
+  const card = mount(window, { entity: "sensor.calls", hidden_types: ["outgoing"] }, hass);
+  const outgoing = root(card).querySelector('.fb-row[data-type="fb-out"]');
+  assert.ok(outgoing.classList.contains("fb-limit-hidden"));
+  const chip = root(card).querySelector(".fb-legend-item.fb-out");
+  assert.equal(chip.getAttribute("aria-pressed"), "false");
+  chip.click();
+  assert.ok(!root(card).querySelector('.fb-row[data-type="fb-out"]').classList.contains("fb-limit-hidden"));
+});
+
+test("hidden_types is ignored without the legend", () => {
+  const window = load();
+  const calls = [call("2", { type: "outgoing" })];
+  const hass = makeHass({ "sensor.calls": state("sensor.calls", "1", { calls }) });
+  const card = mount(
+    window,
+    { entity: "sensor.calls", hidden_types: ["outgoing"], show_legend: false },
+    hass
+  );
+  assert.ok(!root(card).querySelector(".fb-row").classList.contains("fb-limit-hidden"));
+});
+
+test("mark_seen_entity presses the button once the list has been shown", () => {
+  const window = load();
+  const timers = [];
+  window.setTimeout = (fn, ms) => (ms === 3000 ? timers.push(fn) - 1 : 0);
+  const hass = makeHass({ "sensor.calls": state("sensor.calls", "1", { calls: [call("1")] }) });
+  const card = mount(window, { entity: "sensor.calls", mark_seen_entity: "button.seen" }, hass);
+  card.hass = hass;
+  assert.equal(timers.length, 1, "one timer however often the card redraws");
+  assert.equal(hass.calls.filter((c) => c.service === "press").length, 0);
+  timers[0]();
+  assert.deepEqual(
+    hass.calls.filter((c) => c.service === "press").map((c) => [c.domain, c.data.entity_id]),
+    [["button", "button.seen"]]
+  );
+});

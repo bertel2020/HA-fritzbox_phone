@@ -4,6 +4,11 @@ All notable changes to this integration are recorded here.
 
 ## Unreleased
 
+### Added
+
+- New "New calls" sensor counting incoming and missed calls since they were last marked as seen (outgoing and rejected calls never count). Reset it with the new "Mark calls as seen" button, the `fritzbox_phone.mark_calls_seen` action, or automatically from the card (option `mark_seen_entity` presses the button once the list is shown). The state survives restarts. Handy as a chip counter. (#20)
+- Card (call list): option `hidden_types` hides call types (`outgoing`, `incoming`, `missed`, `answering_machine`) when opened; the legend can switch them back on (without the legend the option has no effect). (#20)
+
 ### Fixed
 
 - Call list and answering machine: when the box entered an unknown caller's number as the name (or a phonebook entry had it that way), the card showed the number instead of "Unknown" and did not offer "Add to phonebook". A name that is only the caller's own number now counts as unknown, also for older entries in the call history. This also applies to the live call monitor and the statistics' top callers. This covers outgoing calls too. A real name for the same number wins over an entry that only has the number as its name, and the VIP mark is kept. A contact named with digits for a different number is kept. (#19)

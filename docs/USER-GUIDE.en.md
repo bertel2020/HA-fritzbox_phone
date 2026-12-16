@@ -609,6 +609,8 @@ errors as a Home Assistant notice instead of a dialog.
 | `title` | name of the entity | Override the card title |
 | `rows` | 8 | Call list/answering machine/phonebook: number of displayed rows; "Show N more" below the list shows older calls and messages |
 | `show_legend` | on | Call list only: colored legend (Outgoing/Incoming/Missed) above the list |
+| `mark_seen_entity` | – | Call list only: the "Mark calls as seen" button; the card presses it once the list has been shown for a moment (not in the editor preview). Resets the "New calls" sensor |
+| `hidden_types` | – | Call list only: list of `outgoing`, `incoming`, `missed`, `answering_machine` hidden when opened (the legend switches them back on) |
 | `tam_entity` | – (optional) | Call list only: linked `sensor.*_<answering_machine>` - calls that went there get play/delete directly in their row |
 | `show_stats` | on | Call list only: summary "Today: x calls, y missed" with a switch to 7 or 30 days (then with one bar per day) |
 | `show_dial` | on | Call list, answering machine, phonebook: "Call back" buttons, in the phonebook "Call" (via `fritzbox_phone.dial`) |

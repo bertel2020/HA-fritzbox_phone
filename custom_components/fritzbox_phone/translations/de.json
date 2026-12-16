@@ -202,6 +202,9 @@
           "dialing": "Wählt",
           "talking": "Gespräch"
         }
+      },
+      "new_calls": {
+        "name": "Neue Anrufe"
       }
     },
     "select": {
@@ -262,6 +265,11 @@
             }
           }
         }
+      }
+    },
+    "button": {
+      "mark_calls_seen": {
+        "name": "Anrufe als gesehen markieren"
       }
     }
   },
@@ -501,6 +509,10 @@
       "name": "Telefondaten roh auslesen",
       "description": "Liefert die rohen Antworten der Box auf die Telefon-Abfragen (Wählhilfe, Telefonanschlüsse, IP-Telefone, DECT-Mobilteile), ohne Passwörter und SIP-Zugangsdaten. Zur Diagnose, wenn ein Telefon falsch angezeigt wird.",
       "fields": {}
+    },
+    "mark_calls_seen": {
+      "name": "Anrufe als gesehen markieren",
+      "description": "Setzt den Sensor „Neue Anrufe“ auf 0 zurück."
     }
   },
   "exceptions": {
@@ -536,6 +548,9 @@
     },
     "hidden_phone": {
       "message": "Das Telefon „{phone}“ ist in den Optionen ausgeblendet und kann hier nicht verwendet werden."
+    },
+    "no_new_calls_sensor": {
+      "message": "Dieser Dienst funktioniert nur mit dem Sensor „Neue Anrufe“."
     }
   },
   "issues": {

@@ -50,6 +50,7 @@ from .const import (
     SERVICE_HANGUP,
     SERVICE_LOOKUP_NUMBER,
     SERVICE_PROBE_PHONES,
+    SERVICE_MARK_CALLS_SEEN,
     SERVICE_MARK_MESSAGE_READ,
     SERVICE_PLAY_MESSAGE,
     SERVICE_TURN_ON_FOR,
@@ -149,6 +150,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             },
             "async_mark_message_read",
         ),
+        (SERVICE_MARK_CALLS_SEEN, {}, "async_mark_calls_seen"),
         (
             SERVICE_DELETE_MESSAGE,
             {

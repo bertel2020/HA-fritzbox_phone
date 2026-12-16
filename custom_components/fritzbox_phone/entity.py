@@ -106,6 +106,11 @@ class FritzBoxPhoneEntity(CoordinatorEntity[FritzBoxPhoneCoordinator]):
     ) -> None:
         raise self._not_an_answering_machine()
 
+    async def async_mark_calls_seen(self) -> None:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="no_new_calls_sensor"
+        )
+
     @staticmethod
     def _not_an_answering_machine() -> ServiceValidationError:
         return ServiceValidationError(

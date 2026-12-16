@@ -23,6 +23,12 @@ mark_message_read:
       selector:
         boolean:
 
+mark_calls_seen:
+  target:
+    entity:
+      integration: fritzbox_phone
+      domain: sensor
+
 delete_message:
   target:
     entity:
