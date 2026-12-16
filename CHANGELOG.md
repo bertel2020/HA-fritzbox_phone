@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
+## Unveröffentlicht
+
+### Behoben
+
+- Anrufliste und Anrufbeantworter: Trug die Box bei einem unbekannten Anrufer die Nummer selbst als Namen ein (oder stand sie so im Telefonbuch), zeigte die Karte die Nummer statt „Unbekannt“ und bot „Ins Telefonbuch“ nicht an. Ein Name, der nur die Nummer des Anrufers ist, gilt jetzt als unbekannt, auch bei älteren Einträgen im Anrufverlauf. Ein Kontakt mit einem Namen aus Ziffern für eine andere Nummer bleibt erhalten. (#19)
+
 ## 2.8.1 – 2026-12-14
 
 ### Behoben

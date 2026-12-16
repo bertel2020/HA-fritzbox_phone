@@ -2,6 +2,12 @@
 
 All notable changes to this integration are recorded here.
 
+## Unreleased
+
+### Fixed
+
+- Call list and answering machine: when the box entered an unknown caller's number as the name (or a phonebook entry had it that way), the card showed the number instead of "Unknown" and did not offer "Add to phonebook". A name that is only the caller's own number now counts as unknown, also for older entries in the call history. A contact named with digits for a different number is kept. (#19)
+
 ## 2.8.1 – 2026-12-14
 
 ### Fixed
