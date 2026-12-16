@@ -110,3 +110,37 @@ async def test_a_phonebook_entry_named_like_its_number_is_unknown(hass: HomeAssi
     coordinator = get_coordinator(hass, entry)
     assert coordinator.resolve_contact("0151234567") == (None, False)
     assert coordinator.resolve_contact("0301111") == ("110", False)
+
+
+async def test_a_real_name_beats_an_entry_named_like_its_number(hass: HomeAssistant) -> None:
+    # The number-named entry comes first, as after "add to phonebook" in the box UI.
+    entry = await setup_integration(
+        hass,
+        FakeBox(phonebooks=[make_phonebook(("0151234567", "0151234567"), ("Anna", "+49 151 234567"))]),
+    )
+    coordinator = get_coordinator(hass, entry)
+    assert coordinator.resolve_contact("0151234567") == ("Anna", False)
+
+
+async def test_the_vip_flag_survives_a_number_named_entry(hass: HomeAssistant) -> None:
+    book = make_phonebook(("0151234567", "0151234567"))
+    book.contacts[0].vip = True
+    entry = await setup_integration(hass, FakeBox(phonebooks=[book]))
+    coordinator = get_coordinator(hass, entry)
+    assert coordinator.resolve_contact("0151234567") == (None, True)
+
+
+async def test_outgoing_calls_drop_a_number_name_too(hass: HomeAssistant) -> None:
+    from types import SimpleNamespace
+
+    entry = await setup_integration(hass, FakeBox())
+    coordinator = get_coordinator(hass, entry)
+    call = SimpleNamespace(type=3, name="+49 151 234567", called="0151234567", called_number="0151234567")
+    coordinator._fill_names_from_phonebooks([call], [])
+    assert call.name is None
+
+
+async def test_the_same_tail_alone_is_not_the_same_number(hass: HomeAssistant) -> None:
+    entry = await setup_integration(hass, FakeBox())
+    is_number = get_coordinator(hass, entry)._name_is_number
+    assert not is_number("+49 30 12345678", "089 12345678")

@@ -735,7 +735,16 @@ function dialableNumber(value) {
 // "Add to phonebook". A contact "110" for another number stays a name.
 function nameIsNumber(name, number) {
   if (!name || !number || !/^[\d\s+\-/().*#]+$/.test(String(name).trim())) return false;
-  return numbersLikelyMatch(name, number);
+  const a = normalizeNumberForMatch(name);
+  const b = normalizeNumberForMatch(number);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  // Same number in another spelling: only a leading 0 versus a country code
+  // (up to three digits, or 00 + that) differs, never a shared tail alone.
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  const core = short.replace(/^0+/, "");
+  const extra = long.length - core.length;
+  return core.length >= 5 && long.endsWith(core) && extra > 0 && extra <= (long.startsWith("00") ? 5 : 3);
 }
 
 function displayName(t, name, reverseName, number) {

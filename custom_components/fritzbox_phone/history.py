@@ -196,14 +196,21 @@ def _is_own_number(name: str | None, number: str | None) -> bool:
     """True if a stored "name" is just the counterpart's number.
 
     Older records kept the number the box echoed as the name; it is no
-    contact. Spellings (+49 / 0) are compared by their trailing digits.
+    contact. Spellings (+49 / 0) are compared like the card does.
     """
     if not name or not number or not _ONLY_NUMBER.fullmatch(name.strip()):
         return False
     a = "".join(ch for ch in name if ch.isdigit())
     b = "".join(ch for ch in number if ch.isdigit())
-    tail = min(len(a), len(b), 8)
-    return bool(a and b) and (a == b or (tail >= 6 and a[-tail:] == b[-tail:]))
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    # Same number in another spelling: only a leading 0 versus a country
+    # code (up to three digits) differs, never a shared tail alone.
+    short, long = sorted((a, b), key=len)
+    short = short.lstrip("0")
+    return len(short) >= 5 and long.endswith(short) and 0 < len(long) - len(short) <= 3 + (long.startswith("00") and 2 or 0)
 
 
 def _top(records: list[dict[str, Any]], outgoing: bool) -> list[dict[str, Any]]:

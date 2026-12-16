@@ -680,10 +680,20 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
             for contact in phonebook.contacts:
                 for entry_number in contact.numbers:
                     value = (contact.name, contact.vip)
-                    if canonical := self.normalize_number(entry_number.number):
-                        by_number.setdefault(canonical, value)
-                    if digits := normalize_number(entry_number.number):
-                        by_digits.setdefault(digits, value)
+                    # An entry named like its own number must not shadow a
+                    # real name for the same number.
+                    named = not self._name_is_number(contact.name, entry_number.number)
+                    for table, key in (
+                        (by_number, self.normalize_number(entry_number.number)),
+                        (by_digits, normalize_number(entry_number.number)),
+                    ):
+                        if not key:
+                            continue
+                        old = table.get(key)
+                        if old is None or (
+                            named and self._name_is_number(old[0], entry_number.number)
+                        ):
+                            table[key] = value
         self._contacts_by_number = by_number
         self._contacts_by_digits = by_digits
 
@@ -701,12 +711,10 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
         the answering machine often shows a known contact as unknown.
         """
         for call in calls:
-            if call.type == OUTGOING_CALL_TYPE:
-                continue
-            number = call.caller_number or call.caller
+            number = self._call_counterpart_number(call)
             if call.name and self._name_is_number(call.name, number):
                 call.name = None
-            if call.name or not number:
+            if call.type == OUTGOING_CALL_TYPE or call.name or not number:
                 continue
             name = self.resolve_contact(number)[0]
             call.name = None if self._name_is_number(name, number) else name
@@ -909,7 +917,7 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
         """
         name, vip = self._lookup_contact(number)
         if self._name_is_number(name, number):
-            return None, False
+            return None, vip
         return name, vip
 
     def _lookup_contact(self, number: str) -> tuple[str | None, bool]:

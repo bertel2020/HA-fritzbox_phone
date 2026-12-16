@@ -360,3 +360,12 @@ def test_top_lists_ignore_a_name_that_is_only_the_number() -> None:
     ]
     names = {entry["number"]: entry["name"] for entry in _top(records, outgoing=False)}
     assert names == {"0151234567": None, "0301111": "110"}
+
+
+def test_history_compares_spellings_not_just_tails() -> None:
+    from custom_components.fritzbox_phone.history import _is_own_number
+
+    assert _is_own_number("+49 151 234567", "0151234567")
+    assert _is_own_number("0049 151 234567", "0151234567")
+    assert not _is_own_number("+49 30 12345678", "089 12345678")
+    assert not _is_own_number("234567", "0151234567")
