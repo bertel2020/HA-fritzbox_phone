@@ -90,6 +90,9 @@
       },
       "new_calls": {
         "default": "mdi:phone-plus"
+      },
+      "new_missed_calls": {
+        "default": "mdi:phone-missed"
       }
     },
     "switch": {

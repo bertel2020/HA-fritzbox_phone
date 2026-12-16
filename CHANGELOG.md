@@ -7,6 +7,8 @@ Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 ### Neu
 
 - Neuer Sensor „Neue Anrufe“ zählt eingehende und verpasste Anrufe seit dem letzten Markieren als gesehen (ausgehende und abgewiesene zählen nie). Zurücksetzen mit dem neuen Button „Anrufe als gesehen markieren“, dem Dienst `fritzbox_phone.mark_calls_seen` oder automatisch über die Karte (Option `mark_seen_entity`, drückt den Button, sobald die Liste angezeigt wird). Der Stand übersteht Neustarts. Ideal als Chip-Zähler. (#20)
+- Neuer Sensor „Neue verpasste Anrufe“: wie „Neue Anrufe“, aber nur verpasste Anrufe (für ein Chip-Badge). Beide Sensoren teilen sich das Zurücksetzen. (#20)
+- Karte (Anrufliste): Option `new_calls_entity` (Sensor „Neue Anrufe“) hebt neue Anrufe in der Liste hervor, auch nachdem die Karte sie als gesehen markiert hat. (#20)
 - Karte (Anrufliste): Option `hidden_types` blendet Anruftypen (`outgoing`, `incoming`, `missed`, `answering_machine`) beim Öffnen aus; sie lassen sich über die Legende wieder einschalten (ohne Legende wirkt die Option nicht). (#20)
 
 ### Behoben

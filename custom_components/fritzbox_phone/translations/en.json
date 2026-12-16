@@ -205,6 +205,9 @@
       },
       "new_calls": {
         "name": "New calls"
+      },
+      "new_missed_calls": {
+        "name": "New missed calls"
       }
     },
     "select": {

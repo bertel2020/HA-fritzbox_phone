@@ -609,6 +609,7 @@ errors as a Home Assistant notice instead of a dialog.
 | `title` | name of the entity | Override the card title |
 | `rows` | 8 | Call list/answering machine/phonebook: number of displayed rows; "Show N more" below the list shows older calls and messages |
 | `show_legend` | on | Call list only: colored legend (Outgoing/Incoming/Missed) above the list |
+| `new_calls_entity` | – | Call list only: the "New calls" sensor; its calls are highlighted in the list for as long as the card is shown |
 | `mark_seen_entity` | – | Call list only: the "Mark calls as seen" button; the card presses it once the list has been shown for a moment (not in the editor preview). Resets the "New calls" sensor |
 | `hidden_types` | – | Call list only: list of `outgoing`, `incoming`, `missed`, `answering_machine` hidden when opened (the legend switches them back on) |
 | `tam_entity` | – (optional) | Call list only: linked `sensor.*_<answering_machine>` - calls that went there get play/delete directly in their row |

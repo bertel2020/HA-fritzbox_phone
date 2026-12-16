@@ -61,6 +61,7 @@ async def async_setup_entry(
         FritzBoxCallListSensor(coordinator, entry),
         FritzBoxMissedCallsSensor(coordinator, entry),
         FritzBoxNewCallsSensor(coordinator, entry),
+        FritzBoxNewMissedCallsSensor(coordinator, entry),
         FritzBoxCallsTodaySensor(coordinator, entry),
         FritzBoxTalkTimeTodaySensor(coordinator, entry),
         FritzBoxPhonesSensor(coordinator, entry),
@@ -329,11 +330,11 @@ class FritzBoxNewCallsSensor(FritzBoxPhoneEntity, RestoreSensor):
                 self._seen_at = last.attributes.get("seen_at")
         if self._seen_ids is None:
             self._remember_current()
-        self.coordinator.new_calls_sensor = self
+        self.coordinator.new_calls_sensors.append(self)
 
     async def async_will_remove_from_hass(self) -> None:
-        if self.coordinator.new_calls_sensor is self:
-            self.coordinator.new_calls_sensor = None
+        if self in self.coordinator.new_calls_sensors:
+            self.coordinator.new_calls_sensors.remove(self)
         await super().async_will_remove_from_hass()
 
     def _remember_current(self) -> None:
@@ -346,7 +347,9 @@ class FritzBoxNewCallsSensor(FritzBoxPhoneEntity, RestoreSensor):
         self.async_write_ha_state()
 
     async def async_mark_calls_seen(self) -> None:
-        self.mark_seen()
+        # One marker for the person: the sibling sensor moves along.
+        for sensor in list(self.coordinator.new_calls_sensors):
+            sensor.mark_seen()
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -361,8 +364,11 @@ class FritzBoxNewCallsSensor(FritzBoxPhoneEntity, RestoreSensor):
         return [
             call
             for call in self._source_calls
-            if call.id not in seen and call.type not in _NEVER_NEW_CALL_TYPES
+            if call.id not in seen and self._counts(call)
         ]
+
+    def _counts(self, call: CallEntry) -> bool:
+        return call.type not in _NEVER_NEW_CALL_TYPES
 
     @property
     def native_value(self) -> int:
@@ -376,6 +382,19 @@ class FritzBoxNewCallsSensor(FritzBoxPhoneEntity, RestoreSensor):
             "calls": [call_to_dict(call) for call in self._new],
             **self._privacy_attributes,
         }
+
+
+class FritzBoxNewMissedCallsSensor(FritzBoxNewCallsSensor):
+    """Only the missed calls among the new ones (a badge for what was not answered)."""
+
+    _attr_translation_key = "new_missed_calls"
+
+    def __init__(self, coordinator: FritzBoxPhoneCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_new_missed_calls"
+
+    def _counts(self, call: CallEntry) -> bool:
+        return call.type == MISSED_CALL_TYPE
 
 
 # Outgoing, active outgoing and rejected calls: the user made or never got them.

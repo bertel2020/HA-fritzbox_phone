@@ -173,8 +173,8 @@ class FritzBoxPhoneCoordinator(DataUpdateCoordinator[FritzBoxPhoneData]):
         # restart would report the whole call list as brand new.
         self._known_call_ids: set[str] | None = None
         self._known_missed_ids: set[str] | None = None
-        # Set by the "new calls" sensor while it exists; the button moves its marker.
-        self.new_calls_sensor: Any = None
+        # The "new calls" sensors while they exist; the button moves all their markers.
+        self.new_calls_sensors: list[Any] = []
         self._known_new_messages: dict[int, set[str]] | None = None
         self._pending_contexts: dict[str, Context] = {}
         # The opt-in call history (history.py); set up by async_setup_entry.

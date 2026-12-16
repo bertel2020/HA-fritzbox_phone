@@ -147,6 +147,7 @@ const TEXTS = {
     e_rows: "Anzahl Zeilen",
     e_show_legend: "Filter-Legende anzeigen",
     e_hidden_types: "Beim Öffnen ausgeblendet (Filter vorbelegen, braucht die Legende)",
+    e_new_calls_entity: "Sensor „Neue Anrufe“ (optional) - hebt neue Anrufe in der Liste hervor",
     e_mark_seen_entity: "Button „Anrufe als gesehen markieren“ (optional) - wird gedrückt, sobald die Liste angezeigt wird",
     e_show_stats: "Zusammenfassung anzeigen (heute, 7 oder 30 Tage)",
     e_show_dial: "Anruf-Knöpfe anzeigen",
@@ -287,6 +288,7 @@ const TEXTS = {
     e_rows: "Number of rows",
     e_show_legend: "Show filter legend",
     e_hidden_types: "Hidden when opened (preset filters, needs the legend)",
+    e_new_calls_entity: "\"New calls\" sensor (optional) - highlights new calls in the list",
     e_mark_seen_entity: "\"Mark calls as seen\" button (optional) - pressed once the list is shown",
     e_show_stats: "Show the summary (today, 7 or 30 days)",
     e_show_dial: "Show call buttons",
@@ -1078,6 +1080,7 @@ class FritzboxPhoneCard extends HTMLElement {
     // A changed preset of hidden call types applies at once.
     this._ui.filters = null;
     this._ui.abFilterSeen = false;
+    this._ui.newIds = new Set();
     this._lastStateObj = undefined;
     this._render();
   }
@@ -1193,16 +1196,29 @@ class FritzboxPhoneCard extends HTMLElement {
 
     // Skip the redraw if neither this entity's nor the linked TAM entity's
     // state object (nor the language) changed.
+    // The "new calls" sensor counts too: it names the rows to highlight.
+    const newStateObj = this._config.new_calls_entity
+      ? this._hass.states[this._config.new_calls_entity]
+      : undefined;
     if (
       stateObj === this._lastStateObj &&
       tamStateObj === this._lastTamStateObj &&
+      newStateObj === this._lastNewStateObj &&
       t.lang === this._lastLang
     ) {
       return;
     }
     this._lastStateObj = stateObj;
     this._lastTamStateObj = tamStateObj;
+    this._lastNewStateObj = newStateObj;
     this._lastLang = t.lang;
+    // Marking the list as seen empties the sensor; the highlight stays for as
+    // long as this card shows the list.
+    const fresh = newStateObj && newStateObj.attributes && newStateObj.attributes.calls;
+    if (Array.isArray(fresh)) {
+      if (!this._ui.newIds) this._ui.newIds = new Set();
+      for (const item of fresh) this._ui.newIds.add(String(item.id));
+    }
     this._stopCallMonitorTimer();
     this._scheduleMidnightRefresh();
     this._rows = new Map();
@@ -2060,7 +2076,10 @@ class FritzboxPhoneCard extends HTMLElement {
 
     const row = document.createElement("div");
     row.className = `fb-row ${cls}${tamMessage ? " fb-vm" : ""}${
-      tamMessage && tamMessage.new ? " is-new" : ""
+      (tamMessage && tamMessage.new) ||
+      (!tamMessage && this._ui.newIds && this._ui.newIds.has(String(call.id)))
+        ? " is-new"
+        : ""
     }${this._ui.expanded.has(key) ? " is-expanded" : ""}`;
     row.dataset.type = cls;
     row.dataset.key = key;
@@ -2786,6 +2805,10 @@ class FritzboxPhoneCardEditor extends HTMLElement {
     if (kind === "calls") {
       schema.push(
         { name: "show_legend", selector: { boolean: {} } },
+        {
+          name: "new_calls_entity",
+          selector: { entity: { domain: "sensor", integration: "fritzbox_phone" } },
+        },
         {
           name: "mark_seen_entity",
           selector: { entity: { domain: "button", integration: "fritzbox_phone" } },

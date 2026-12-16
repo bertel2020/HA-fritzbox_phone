@@ -32,7 +32,8 @@ class FritzBoxMarkCallsSeenButton(FritzBoxPhoneEntity, ButtonEntity):
         self._attr_unique_id = f"{entry.entry_id}_mark_calls_seen"
 
     async def async_press(self) -> None:
-        sensor = self.coordinator.new_calls_sensor
-        if sensor is None:
+        sensors = self.coordinator.new_calls_sensors
+        if not sensors:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_new_calls_sensor")
-        sensor.mark_seen()
+        for sensor in list(sensors):
+            sensor.mark_seen()

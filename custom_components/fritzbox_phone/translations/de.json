@@ -205,6 +205,9 @@
       },
       "new_calls": {
         "name": "Neue Anrufe"
+      },
+      "new_missed_calls": {
+        "name": "Neue verpasste Anrufe"
       }
     },
     "select": {

@@ -216,9 +216,12 @@ async def test_new_calls_count_until_marked_seen(hass: HomeAssistant) -> None:
     state = hass.states.get(sensor_id)
     assert state.state == "2"
     assert [c["id"] for c in state.attributes["calls"]] == ["5", "7"]
+    missed_id = sensor_id.replace("new_calls", "new_missed_calls")
+    assert hass.states.get(missed_id).state == "1"
 
     await hass.services.async_call("button", "press", {"entity_id": button_id}, blocking=True)
     assert hass.states.get(sensor_id).state == "0"
+    assert hass.states.get(missed_id).state == "0"
 
     box.calls = [make_call("8", 1), *box.calls]
     await get_coordinator(hass, entry).async_refresh()

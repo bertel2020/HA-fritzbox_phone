@@ -1363,3 +1363,22 @@ test("mark_seen_entity presses the button once the list has been shown", () => {
     [["button", "button.seen"]]
   );
 });
+
+test("new_calls_entity highlights the new calls for as long as the card shows the list", () => {
+  const window = load();
+  const calls = [call("2"), call("1")];
+  const hass = makeHass({
+    "sensor.calls": state("sensor.calls", "2", { calls }),
+    "sensor.new": state("sensor.new", "1", { calls: [call("2")] }),
+  });
+  const card = mount(window, { entity: "sensor.calls", new_calls_entity: "sensor.new" }, hass);
+  const fresh = () =>
+    [...root(card).querySelectorAll(".fb-row.is-new")].map((row) => row.dataset.key);
+  assert.equal(fresh().length, 1);
+  // Marked as seen: the sensor is empty, the highlight stays.
+  card.hass = makeHass({
+    "sensor.calls": state("sensor.calls", "2", { calls }),
+    "sensor.new": state("sensor.new", "0", { calls: [] }),
+  });
+  assert.equal(fresh().length, 1);
+});

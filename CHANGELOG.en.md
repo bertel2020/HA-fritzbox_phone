@@ -7,6 +7,8 @@ All notable changes to this integration are recorded here.
 ### Added
 
 - New "New calls" sensor counting incoming and missed calls since they were last marked as seen (outgoing and rejected calls never count). Reset it with the new "Mark calls as seen" button, the `fritzbox_phone.mark_calls_seen` action, or automatically from the card (option `mark_seen_entity` presses the button once the list is shown). The state survives restarts. Handy as a chip counter. (#20)
+- New "New missed calls" sensor: like "New calls" but only missed calls (for a chip badge). Both sensors are reset together. (#20)
+- Card (call list): option `new_calls_entity` (the "New calls" sensor) highlights new calls in the list, even after the card has marked them as seen. (#20)
 - Card (call list): option `hidden_types` hides call types (`outgoing`, `incoming`, `missed`, `answering_machine`) when opened; the legend can switch them back on (without the legend the option has no effect). (#20)
 
 ### Fixed
