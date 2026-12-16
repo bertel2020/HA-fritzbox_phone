@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 import logging
+import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
@@ -188,6 +189,23 @@ def totals(records: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+_ONLY_NUMBER = re.compile(r"[\d\s+\-/().*#]+")
+
+
+def _is_own_number(name: str | None, number: str | None) -> bool:
+    """True if a stored "name" is just the counterpart's number.
+
+    Older records kept the number the box echoed as the name; it is no
+    contact. Spellings (+49 / 0) are compared by their trailing digits.
+    """
+    if not name or not number or not _ONLY_NUMBER.fullmatch(name.strip()):
+        return False
+    a = "".join(ch for ch in name if ch.isdigit())
+    b = "".join(ch for ch in number if ch.isdigit())
+    tail = min(len(a), len(b), 8)
+    return bool(a and b) and (a == b or (tail >= 6 and a[-tail:] == b[-tail:]))
+
+
 def _top(records: list[dict[str, Any]], outgoing: bool) -> list[dict[str, Any]]:
     grouped: dict[str, dict[str, Any]] = {}
     for record in records:
@@ -210,7 +228,9 @@ def _top(records: list[dict[str, Any]], outgoing: bool) -> list[dict[str, Any]]:
         entry["count"] += 1
         if connected(record):
             entry["talk_minutes"] += call_minutes(record)
-        entry["name"] = entry["name"] or record.get("name") or None
+        name = record.get("name")
+        if name and not _is_own_number(name, number):
+            entry["name"] = entry["name"] or name
         entry["vip"] = entry["vip"] or bool(record.get("vip"))
         entry["spam"] = entry["spam"] or bool(record.get("is_spam"))
     ranked = sorted(

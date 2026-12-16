@@ -348,3 +348,15 @@ def test_stats_without_calls() -> None:
     assert stats["window"]["oldest"] is None
     assert stats["previous"] is None
     assert stats["top_callers"] == []
+
+
+def test_top_lists_ignore_a_name_that_is_only_the_number() -> None:
+    from custom_components.fritzbox_phone.history import _top
+
+    records = [
+        {"type": 1, "caller_number": "0151234567", "name": "+49 151 234567"},
+        {"type": 1, "caller_number": "0151234567", "name": None},
+        {"type": 1, "caller_number": "0301111", "name": "110"},
+    ]
+    names = {entry["number"]: entry["name"] for entry in _top(records, outgoing=False)}
+    assert names == {"0151234567": None, "0301111": "110"}
