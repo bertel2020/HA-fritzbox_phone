@@ -82,10 +82,15 @@ def _without_xml_secrets(text: str) -> str:
 _NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 
 
+_ENTRY_DECLARATION = '<?xml version="1.0" encoding="utf-8"?>'
+
+
 def _entry_xml(contact: ET.Element) -> str:
     """A phonebook entry as sent to the box: pure ASCII, umlauts as character references.
 
-    The box misreads UTF-8 in NewPhonebookEntryData and stores "Ä" as mojibake (issue #19).
+    Without an XML declaration the box reads the entry as Latin-1 and stores "Ä" as mojibake,
+    whether it comes as raw UTF-8 or as a character reference (issue #19, checked against a
+    real box). The UTF-8 declaration makes it decode the entry properly.
 
     Characters XML cannot carry at all (control characters, ...) are dropped.
     """
@@ -94,7 +99,7 @@ def _entry_xml(contact: ET.Element) -> str:
             element.text = _NOT_XML.sub("", element.text)
         for name, value in element.attrib.items():
             element.set(name, _NOT_XML.sub("", value))
-    return ET.tostring(contact, encoding="us-ascii").decode("ascii")
+    return _ENTRY_DECLARATION + ET.tostring(contact, encoding="us-ascii").decode("ascii")
 
 
 class RecordingTooLarge(ValueError):

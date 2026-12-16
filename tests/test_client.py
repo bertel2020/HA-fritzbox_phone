@@ -124,6 +124,14 @@ def test_umlauts_reach_the_box_as_character_references() -> None:
     assert ET.fromstring(data).findtext("person/realName") == "Äöüß & Co"
 
 
+def test_every_entry_carries_the_utf8_declaration() -> None:
+    # Without it the box reads the entry as Latin-1 and stores mojibake (issue #19).
+    client, box = _client({"SetPhonebookEntryUID": {"NewPhonebookEntryUniqueID": "42"}})
+    client.add_contact("030 5", "Anna")
+    data = box.actions[-1][2]["NewPhonebookEntryData"]
+    assert data.startswith('<?xml version="1.0" encoding="utf-8"?><contact>')
+
+
 def test_the_entry_survives_fritzconnections_escaping() -> None:
     client, box = _client({"SetPhonebookEntryUID": {}})
     client.add_contact("030 5", "Äöüß € 😀")

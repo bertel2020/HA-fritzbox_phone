@@ -2,6 +2,12 @@
 
 All notable changes to this integration are recorded here.
 
+## Unreleased
+
+### Fixed
+
+- Phonebook and call barring: umlauts, ß and € still arrived garbled on the FRITZ!Box since 2.8.1. The box reads an entry without an XML declaration as Latin-1, whether it comes as UTF-8 or as character references. Entries now carry the UTF-8 declaration, checked against a real box (phonebook and call barring). Enter names that are already stored garbled once more. If reading the phonebook failed with a "ParseError" because of such an entry, it works again afterwards. (#19)
+
 ## 2.9.0 – 2026-12-16
 
 ### Added

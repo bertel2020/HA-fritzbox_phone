@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
+## Unveröffentlicht
+
+### Behoben
+
+- Telefonbuch und Rufsperre: Umlaute, ß und € kamen auch seit 2.8.1 verstümmelt auf der FRITZ!Box an. Die Box liest einen Eintrag ohne XML-Deklaration als Latin-1, egal ob er als UTF-8 oder mit Zeichenverweisen kommt. Die Einträge tragen jetzt die UTF-8-Deklaration, an einer echten Box geprüft (Telefonbuch und Rufsperre). Namen, die schon verstümmelt gespeichert sind, einmal neu eintragen. Ist der Abruf des Telefonbuchs wegen eines solchen Eintrags mit „ParseError“ gescheitert, läuft er danach wieder. (#19)
+
 ## 2.9.0 – 2026-12-16
 
 ### Neu
