@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
-## 2.8.2 – 2026-12-16
+## Unveröffentlicht
 
 ### Behoben
 
