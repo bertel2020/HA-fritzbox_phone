@@ -6,7 +6,7 @@ All notable changes to this integration are recorded here.
 
 ### Fixed
 
-- Call list and answering machine: when the box entered an unknown caller's number as the name (or a phonebook entry had it that way), the card showed the number instead of "Unknown" and did not offer "Add to phonebook". A name that is only the caller's own number now counts as unknown, also for older entries in the call history. This also applies to the live call monitor and the statistics' top callers. A contact named with digits for a different number is kept. (#19)
+- Call list and answering machine: when the box entered an unknown caller's number as the name (or a phonebook entry had it that way), the card showed the number instead of "Unknown" and did not offer "Add to phonebook". A name that is only the caller's own number now counts as unknown, also for older entries in the call history. This also applies to the live call monitor and the statistics' top callers. This covers outgoing calls too. A real name for the same number wins over an entry that only has the number as its name, and the VIP mark is kept. A contact named with digits for a different number is kept. (#19)
 
 ## 2.8.1 – 2026-12-14
 
