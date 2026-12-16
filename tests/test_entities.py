@@ -1,7 +1,6 @@
 """Entity discovery, device info and recorder exclusions."""
 from __future__ import annotations
 
-from datetime import datetime
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
