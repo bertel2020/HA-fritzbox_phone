@@ -4,6 +4,8 @@
 
 <h1 align="center">FRITZ!Box Telefon</h1>
 
+<p align="center"><a href="https://bertel2020.github.io/projects/fritzbox-phone.html">Projektseite</a> · <a href="https://bertel2020.github.io/">Alle Home-Assistant-Projekte</a></p>
+
 <p align="center">
   Telefonbuch, Anrufliste, Anrufbeantworter und Echtzeit-Anrufstatus deiner FRITZ!Box in Home Assistant.
 </p>
