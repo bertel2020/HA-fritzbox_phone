@@ -39,6 +39,7 @@ jobs:
             echo "Tag $tag existiert bereits, nichts zu tun."
             exit 0
           fi
+          python3 .github/check_release.py "$version"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$tag" -m "Release $version"
