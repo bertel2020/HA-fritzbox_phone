@@ -2,19 +2,6 @@
 
 All notable changes to this integration are recorded here.
 
-## Unreleased
-
-### Changed
-
-- **Startup and connection**
-  - Without TLS, connecting to the FRITZ!Box is much faster. The box stalls for about a second when the same connection is used again after a large answer; the integration now reconnects after one. Measured on a 7590 AX: 1 s instead of 4.5 s.
-  - The debug log states how long each request to the box took.
-
-### Fixed
-
-- **Phones**
-  - If the box does not answer while the phones are read, the integration no longer tries every port one by one until each times out.
-
 ## 2.10.0 – 2026-12-30
 
 ### New
@@ -30,11 +17,16 @@ All notable changes to this integration are recorded here.
   - The "All read" label no longer appears while nothing is new.
 - **Sensors**
   - "Calls today", "Talk time today" and "Spam calls today" compute faster with long call lists. (#21)
+- **Startup and connection**
+  - Without TLS, connecting to the FRITZ!Box is much faster. The box stalls for about a second when the same connection is used again after a large answer; the integration now reconnects after one. Measured on a 7590 AX: 1 s instead of 4.5 s.
+  - The debug log states how long connecting and the requests to the box took.
 
 ### Fixed
 
 - **Call monitor card**
   - After a missed call the "Last call" line names the number of the caller instead of your own number.
+- **Phones**
+  - If the box does not answer while the phones are read, the integration no longer tries every port one by one until each times out.
 
 ## 2.9.1 – 2026-12-16
 

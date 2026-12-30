@@ -2,19 +2,6 @@
 
 Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
-## Unveröffentlicht
-
-### Geändert
-
-- **Start und Verbindung**
-  - Ohne TLS wird die Verbindung zur FRITZ!Box deutlich schneller aufgebaut. Die Box hängt rund eine Sekunde, wenn nach einer großen Antwort dieselbe Verbindung weiter genutzt wird; danach wird jetzt neu verbunden. Gemessen an einer 7590 AX: 1 s statt 4,5 s.
-  - Das Debug-Log nennt für jede Anfrage an die Box die Dauer.
-
-### Behoben
-
-- **Telefone**
-  - Antwortet die Box beim Lesen der Telefone nicht, wird nicht mehr jeder Anschluss einzeln bis zur Zeitüberschreitung durchprobiert.
-
 ## 2.10.0 – 2026-12-30
 
 ### Neu
@@ -30,11 +17,16 @@ Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
   - Die Anzeige „Alles gelesen“ erscheint nicht mehr, wenn nichts neu ist.
 - **Sensoren**
   - „Anrufe heute“, „Gesprächszeit heute“ und „Spam-Anrufe heute“ rechnen bei langen Anruflisten schneller. (#21)
+- **Start und Verbindung**
+  - Ohne TLS wird die Verbindung zur FRITZ!Box deutlich schneller aufgebaut. Die Box hängt rund eine Sekunde, wenn nach einer großen Antwort dieselbe Verbindung weiter genutzt wird; danach wird jetzt neu verbunden. Gemessen an einer 7590 AX: 1 s statt 4,5 s.
+  - Das Debug-Log nennt, wie lange der Verbindungsaufbau und die Anfragen an die Box dauern.
 
 ### Behoben
 
 - **Anrufmonitor-Karte**
   - Nach einem verpassten Anruf nennt die Zeile „Letzter Anruf“ die Nummer des Anrufers statt der eigenen Nummer.
+- **Telefone**
+  - Antwortet die Box beim Lesen der Telefone nicht, wird nicht mehr jeder Anschluss einzeln bis zur Zeitüberschreitung durchprobiert.
 
 ## 2.9.1 – 2026-12-16
 
