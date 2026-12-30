@@ -243,6 +243,9 @@ async def test_today_statistics(hass: HomeAssistant, freezer) -> None:
             make_call("3", 2, date="24.10.26 11:00", duration="0:00"),
             make_call("4", 1, date="23.10.26 09:00", duration="0:30"),
             make_call("5", 1, date="kaputt", duration=None),
+            make_call("6", 1, date="24.09.26 09:00", duration="0:10"),
+            make_call("7", 1, date="24.10.25 09:00", duration="0:10"),
+            make_call("8", 1, date=None, duration="0:10"),
         ]
     )
     entry = await _setup(hass, box)

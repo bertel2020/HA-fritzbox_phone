@@ -1,7 +1,7 @@
 """Sensor platform for the FRITZ!Box phone integration."""
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import timedelta
 import logging
 from typing import Any
 
@@ -399,16 +399,7 @@ class FritzBoxNewMissedCallsSensor(FritzBoxNewCallsSensor):
 
 # Outgoing, active outgoing and rejected calls: the user made or never got them.
 _NEVER_NEW_CALL_TYPES = frozenset({OUTGOING_CALL_TYPE, 10, 11})
-_AVM_DATE_FORMAT = "%d.%m.%y %H:%M"
 _TALK_TIME_CALL_TYPES = {1, 3}  # incoming and outgoing calls that were connected
-
-
-def _call_date(call: CallEntry) -> date | None:
-    """The day a call list entry belongs to (the box prints "07.09.26 16:10")."""
-    try:
-        return datetime.strptime(call.date or "", _AVM_DATE_FORMAT).date()
-    except ValueError:
-        return None
 
 
 def _call_minutes(call: CallEntry) -> int:
@@ -435,8 +426,11 @@ class _TodaySensor(FritzBoxPhoneEntity, SensorEntity):
 
     @property
     def _today(self) -> list[CallEntry]:
-        today = dt_util.now().date()
-        return [call for call in self._source_calls if _call_date(call) == today]
+        # The box prints "07.09.26 16:10". Comparing that text is far cheaper
+        # than parsing every entry: the list can hold 999 of them, and this
+        # runs in the event loop.
+        today = dt_util.now().strftime("%d.%m.%y ")
+        return [call for call in self._source_calls if (call.date or "").startswith(today)]
 
 
 class FritzBoxCallsTodaySensor(_TodaySensor):
