@@ -762,7 +762,7 @@ test("the new pill filters the list to the new messages", () => {
     assert.ok(pill().textContent.includes("All read"));
 
     pill().click();
-    assert.equal(pill().tagName, "SPAN", "nothing new: only a label");
+    assert.equal(pill(), null, "nothing new: no pill");
     assert.ok(root(card).querySelector(".fb-more-btn"), "the row limit applies again");
   }
 });
@@ -802,9 +802,9 @@ test("the focus stays on the new pill across clicks and updates", () => {
   assert.equal(root(card).activeElement, pill());
   card.hass = makeHass(states(false));
   assert.equal(root(card).activeElement, pill());
-  pill().click(); // switched off with nothing new: a label from here on
-  assert.equal(pill().tagName, "SPAN");
-  assert.equal(root(card).activeElement, pill());
+  pill().click(); // switched off with nothing new: the pill goes away
+  assert.equal(pill(), null);
+  assert.equal(root(card).activeElement, root(card).querySelector(".fb-main"));
 });
 
 test("deleting in the filtered list hands the focus to a visible row", async () => {
@@ -1106,11 +1106,13 @@ test("the daily summary counts today's calls and the missed ones", () => {
     call(2, { date: avmDate(0), type: "missed" }),
     call(3, { date: avmDate(1) }),
   ]);
+  period(card, "Today").click();
   assert.equal(root(card).querySelector(".fb-stats").textContent, "Today: 2 calls, 1 missed");
 });
 
 test("the daily summary uses the singular for a single call", () => {
   const card = statsCard([call(1, { date: avmDate(0) })]);
+  period(card, "Today").click();
   assert.equal(root(card).querySelector(".fb-stats").textContent, "Today: 1 call, 0 missed");
 });
 
@@ -1148,10 +1150,97 @@ test("the chosen period survives a redraw", () => {
   assert.match(root(card).querySelector(".fb-stats").textContent, /^Last 7 days/);
 });
 
-test("a quiet day still offers the switch when older calls exist", () => {
+const period = (card, label) =>
+  [...root(card).querySelectorAll(".fb-period")].find((b) => b.textContent === label);
+const visibleRows = (card) => [...root(card).querySelectorAll(".fb-row:not(.fb-limit-hidden)")];
+
+test("all calls are listed until a period is chosen", () => {
+  const card = statsCard([call(1, { date: avmDate(3) }), call(2, { date: avmDate(10) })]);
+  assert.equal(root(card).querySelector(".fb-stats").textContent, "All: 2 calls, 0 missed");
+  assert.equal(root(card).querySelectorAll(".fb-period").length, 4);
+  assert.equal(visibleRows(card).length, 2);
+});
+
+test("the period switch filters the list, too", () => {
+  const card = statsCard([
+    call(1, { date: avmDate(0) }),
+    call(2, { date: avmDate(3) }),
+    call(3, { date: avmDate(10) }),
+  ]);
+  period(card, "Today").click();
+  assert.equal(visibleRows(card).length, 1);
+  period(card, "7 days").click();
+  assert.equal(visibleRows(card).length, 2);
+  period(card, "All").click();
+  assert.equal(visibleRows(card).length, 3);
+});
+
+test("a quiet day says so and leads back to all calls", () => {
   const card = statsCard([call(1, { date: avmDate(3) })]);
-  assert.equal(root(card).querySelector(".fb-stats").textContent, "Today: no calls");
-  assert.equal(root(card).querySelectorAll(".fb-period").length, 3);
+  period(card, "Today").click();
+  assert.equal(visibleRows(card).length, 0);
+  const notice = root(card).querySelector(".fb-filter-empty");
+  assert.notEqual(notice.style.display, "none");
+  assert.ok(notice.textContent.includes("No calls in this period"));
+  notice.querySelector("button").click();
+  assert.equal(visibleRows(card).length, 1);
+  assert.equal(root(card).querySelector('.fb-period[aria-pressed="true"]').textContent, "All");
+});
+
+// The call monitor
+function monitorCard(value, attributes, config = {}, extra = {}) {
+  const window = load();
+  const hass = makeHass({ "sensor.cm": state("sensor.cm", value, attributes), ...extra });
+  const card = mount(window, { entity: "sensor.cm", ...config }, hass);
+  return { window, card, hass };
+}
+const tap = (card) => root(card).querySelector(".fb-main").click();
+const buttons = (card) => [...root(card).querySelectorAll(".fb-link-btn")].map((b) => b.textContent);
+
+test("tapping the last call of the monitor opens details and call back", () => {
+  const { card } = monitorCard("idle", { type: "incoming", from: "030123456", to: "0301111" });
+  const main = root(card).querySelector(".fb-main");
+  assert.equal(main.getAttribute("role"), "button");
+  assert.equal(main.getAttribute("aria-expanded"), "false");
+  tap(card);
+  assert.equal(main.getAttribute("aria-expanded"), "true");
+  assert.ok(root(card).querySelector(".fb-details").textContent.includes("030123456"));
+  assert.deepEqual(buttons(card), ["Call back"]);
+});
+
+test("a ringing call can be saved or blocked, not dialled", () => {
+  const { card } = monitorCard("ringing", { type: "incoming", from: "030123456" }, { show_manage: true });
+  tap(card);
+  assert.deepEqual(buttons(card), ["Add to phonebook", "Block"]);
+});
+
+test("a monitor without a call opens the entity", () => {
+  const { window, card } = monitorCard("idle", {});
+  let opened = null;
+  window.document.body.addEventListener("hass-more-info", (e) => (opened = e.detail.entityId));
+  assert.equal(root(card).querySelector(".fb-main").hasAttribute("aria-expanded"), false);
+  tap(card);
+  assert.equal(opened, "sensor.cm");
+});
+
+test("an idle monitor shows the newest call of the linked call list", () => {
+  const { card } = monitorCard("idle", {}, { calls_entity: "sensor.calls" }, {
+    "sensor.calls": state("sensor.calls", "1", { calls: [call("1", { name: "Anna" })] }),
+  });
+  assert.ok(text(card).includes("Last call: Anna"));
+  tap(card);
+  assert.deepEqual(buttons(card), ["Call back"]);
+});
+
+test("the editor offers the monitor its options", () => {
+  const window = load();
+  const editor = window.document.createElement("fritzbox-phone-card-editor");
+  window.document.body.appendChild(editor);
+  editor.setConfig({ entity: "sensor.call_monitor" });
+  editor.hass = pickerHass();
+  const fields = Object.fromEntries(editor._schema().map((item) => [item.name, item.selector]));
+  for (const name of ["calls_entity", "show_dial", "show_manage", "tap_action"]) assert.ok(name in fields, name);
+  assert.deepEqual([...fields.calls_entity.entity.include_entities], ["sensor.call_list"]);
 });
 
 test("no summary without recent calls or when switched off", () => {
@@ -1284,18 +1373,16 @@ test("the phonebook says 1 contact, not 1 contacts", () => {
   assert.equal(root(book).querySelector(".fb-pill").textContent, "1 contact");
 });
 
-test("the read pill is quiet, only new messages are highlighted", () => {
+test("there is no pill while nothing is new", () => {
   const window = load();
   const card = mount(
     window,
     { entity: "sensor.tam" },
     makeHass({ "sensor.tam": state("sensor.tam", "0", { messages: [message(1, { new: false })] }) })
   );
-  const pill = root(card).querySelector(".fb-pill");
-  assert.equal(pill.textContent, "All read");
-  assert.ok(pill.classList.contains("fb-pill-quiet"));
+  assert.equal(root(card).querySelector(".fb-pill"), null);
   card.hass = makeHass({ "sensor.tam": state("sensor.tam", "1", { messages: [message(1)] }) });
-  assert.ok(!root(card).querySelector(".fb-pill").classList.contains("fb-pill-quiet"));
+  assert.equal(root(card).querySelector("button.fb-pill").textContent, "1 new");
 });
 
 test("the play button has one way to say its state", async () => {

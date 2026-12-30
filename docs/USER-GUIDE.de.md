@@ -531,6 +531,14 @@ zum zuletzt beendeten Gespräch: Name/Nummer, Beginn–Ende (z. B.
 (z. B. „1:09:18" statt der auf Minuten gerundeten Dauer aus der
 Anrufliste).
 
+Antippen klappt unter dem Anruf die Details auf, mit „Zurückrufen“ bzw.
+„Erneut anrufen“ und, mit `show_manage`, „Ins Telefonbuch“ und „Sperren“.
+Solange es klingelt oder gesprochen wird, gibt es keinen Rückruf-Knopf;
+„Sperren“ beendet den laufenden Anruf nicht. Ohne Anruf, oder mit
+`tap_action: more-info`, öffnet Antippen die Entität. Kennt der Monitor keinen
+letzten Anruf (etwa nach einem Neustart), zeigt er mit `calls_entity` den
+neuesten Eintrag dieser Anrufliste.
+
 **Anrufbeantworter in die Anrufliste integrieren:** Über die optionale
 Option `tam_entity` lässt sich ein Anrufbeantworter-Sensor mit der
 Anrufliste verknüpfen – **nicht** als zusätzliche Liste, sondern direkt in
@@ -594,6 +602,7 @@ mark_read_on_play: true
 ```yaml
 type: custom:fritzbox-phone-card
 entity: sensor.DEIN_ANRUFMONITOR
+calls_entity: sensor.DEINE_FRITZBOX_ANRUFLISTE
 ```
 
 ```yaml
@@ -617,11 +626,12 @@ Fehler als Home-Assistant-Hinweis statt als Dialog.
 | `mark_seen_entity` | – | Nur Anrufliste: Button „Anrufe als gesehen markieren“; die Karte drückt ihn, sobald die Liste kurz angezeigt wurde (nicht in der Editor-Vorschau). Setzt den Sensor „Neue Anrufe“ zurück |
 | `hidden_types` | – | Nur Anrufliste: Liste aus `outgoing`, `incoming`, `missed`, `answering_machine`, die beim Öffnen ausgeblendet ist (über die Legende wieder einschaltbar) |
 | `tam_entity` | – (optional) | Nur Anrufliste: verknüpfter `sensor.*_<anrufbeantworter>` - Anrufe, die dorthin gingen, bekommen Play/Löschen direkt in ihrer Zeile |
-| `show_stats` | an | Nur Anrufliste: Zusammenfassung „Heute: x Anrufe, y verpasst" mit Umschalter auf 7 oder 30 Tage (dann mit einem Balken je Tag) |
-| `show_dial` | an | Anrufliste, Anrufbeantworter, Telefonbuch: „Zurückrufen"-Knöpfe, im Telefonbuch „Anrufen" (über `fritzbox_phone.dial`) |
+| `calls_entity` | – (optional) | Nur Anrufmonitor: Anrufliste, deren neuester Eintrag erscheint, solange der Monitor keinen letzten Anruf kennt |
+| `show_stats` | an | Nur Anrufliste: Zusammenfassung mit Zeitraum-Schalter (Alle, Heute, 7, 30 Tage), der auch die Liste filtert; bei 7 und 30 Tagen mit einem Balken je Tag |
+| `show_dial` | an | Anrufliste, Anrufbeantworter, Telefonbuch, Anrufmonitor: „Zurückrufen"-Knöpfe, im Telefonbuch „Anrufen" (über `fritzbox_phone.dial`) |
 | `dial_phone` | – (optional) | Welches Telefon beim Rückruf klingelt (ein Name aus `dial_phones` des Telefone-Sensors); ohne Angabe klingelt das an der Box eingestellte. Im Editor wählbar, sobald der Telefone-Sensor Telefone nennt |
-| `show_manage` | aus | Anrufliste, Anrufbeantworter: Knöpfe „Sperren" (mit Rückfrage in der Zeile, über `fritzbox_phone.block_number`) und „Ins Telefonbuch" (fragt in der Zeile nach dem Namen, über `fritzbox_phone.add_contact`; nur bei Anrufern ohne Namen) |
-| `tap_action` | `expand` | Anrufliste/Anrufbeantworter: Antippen einer Zeile klappt Details auf (`expand`) oder öffnet die Entität (`more-info`) |
+| `show_manage` | aus | Anrufliste, Anrufbeantworter, Anrufmonitor: Knöpfe „Sperren" (mit Rückfrage in der Zeile, über `fritzbox_phone.block_number`) und „Ins Telefonbuch" (fragt in der Zeile nach dem Namen, über `fritzbox_phone.add_contact`; nur bei Anrufern ohne Namen) |
+| `tap_action` | `expand` | Anrufliste/Anrufbeantworter/Anrufmonitor: Antippen einer Zeile klappt Details auf (`expand`) oder öffnet die Entität (`more-info`) |
 | `mark_read_on_play` | an | Nur Anrufbeantworter (auch als `tam_entity`): Nachricht beim Abspielen automatisch als gelesen markieren |
 
 Die Legende ist klickbar: ein Klick auf einen Eintrag blendet alle Anrufe

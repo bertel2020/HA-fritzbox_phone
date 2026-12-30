@@ -66,6 +66,11 @@ const TEXTS = {
     stats_days: "Letzte {days} Tage: {calls} Anrufe, {missed} verpasst",
     stats_one_days: "Letzte {days} Tage: 1 Anruf, {missed} verpasst",
     stats_none_days: "Letzte {days} Tage: keine Anrufe",
+    stats_all: "Insgesamt: {calls} Anrufe, {missed} verpasst",
+    stats_one_all: "Insgesamt: 1 Anruf, {missed} verpasst",
+    no_period_match: "Keine Anrufe in diesem Zeitraum",
+    show_all_calls: "Alle anzeigen",
+    period_all: "Alle",
     period_today: "Heute",
     period_week: "7 Tage",
     period_month: "30 Tage",
@@ -157,7 +162,8 @@ const TEXTS = {
     e_tam_entity:
       "Verknüpfter Anrufbeantworter (optional) - zeigt dessen Nachrichten in derselben Karte",
     e_mark_read_on_play: "Beim Abspielen als gelesen markieren",
-    e_tap_action: "Antippen einer Zeile",
+    e_tap_action: "Antippen",
+    e_calls_entity: "Anrufliste (optional) - zeigt ohne eigenen letzten Anruf deren neuesten Eintrag",
     e_tap_expand: "Details aufklappen",
     e_tap_more_info: "Entität öffnen",
     e_privacy: "Namen und Nummern verbergen",
@@ -207,6 +213,11 @@ const TEXTS = {
     stats_days: "Last {days} days: {calls} calls, {missed} missed",
     stats_one_days: "Last {days} days: 1 call, {missed} missed",
     stats_none_days: "Last {days} days: no calls",
+    stats_all: "All: {calls} calls, {missed} missed",
+    stats_one_all: "All: 1 call, {missed} missed",
+    no_period_match: "No calls in this period",
+    show_all_calls: "Show all",
+    period_all: "All",
     period_today: "Today",
     period_week: "7 days",
     period_month: "30 days",
@@ -298,7 +309,8 @@ const TEXTS = {
     e_tam_entity:
       "Linked answering machine (optional) - shows its messages in the same card",
     e_mark_read_on_play: "Mark as read when played",
-    e_tap_action: "Tapping a row",
+    e_tap_action: "Tapping",
+    e_calls_entity: "Call list (optional) - its newest entry is shown while the monitor has no last call",
     e_tap_expand: "Expand details",
     e_tap_more_info: "Open the entity",
     e_privacy: "Hide names and numbers",
@@ -508,6 +520,10 @@ const STYLE_CSS = `
     justify-content: center; background: var(--secondary-background-color);
     color: var(--secondary-text-color); flex-shrink: 0;
   }
+  .fb-row.fb-cm-row { display: block; padding: 0; }
+  .fb-cm.fb-main { grid-template-columns: 44px minmax(0, 1fr) auto; cursor: pointer; border-radius: 8px; }
+  .fb-cm.fb-main:hover { background: var(--secondary-background-color); }
+  .fb-cm-row .fb-details { padding-left: 58px; }
   .fb-cm-idle { padding: 0 2px; }
   .fb-cm-idle .fb-cm-icon { width: 36px; height: 36px; }
   .fb-cm-icon ha-icon { --mdc-icon-size: 22px; }
@@ -555,6 +571,7 @@ const STYLE_CSS = `
   .fb-period[aria-pressed="true"] {
     color: var(--primary-text-color); background: var(--secondary-background-color); font-weight: 600;
   }
+  .fb-filter-empty .fb-link-btn { margin: 0 0 0 8px; }
   .fb-bars { display: flex; align-items: flex-end; gap: 2px; height: 28px; margin: 6px 0 0; }
   .fb-bar {
     flex: 1; min-height: 3px; position: relative; overflow: hidden;
@@ -669,6 +686,19 @@ function formatDateObj(dt, t) {
   if (isSameDay(dt, yesterday)) return `${t("yesterday")} ${hhmm}`;
   const yy = String(dt.getFullYear()).slice(-2);
   return `${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)}.${yy} ${hhmm}`;
+}
+
+// Whole days between a call list date and today; "" without a readable date.
+function daysAgo(value) {
+  const dt = parseAvmDate(value);
+  if (!dt) return "";
+  const now = new Date();
+  // Rounding absorbs the 23/25 hour days around a clock change.
+  return Math.round(
+    (new Date(now.getFullYear(), now.getMonth(), now.getDate()) -
+      new Date(dt.getFullYear(), dt.getMonth(), dt.getDate())) /
+      86400000
+  );
 }
 
 function formatClockTime(dt) {
@@ -881,7 +911,8 @@ function formatElapsed(seconds) {
   return h > 0 ? `${h}:${pad2(m)}:${ss}` : `${m}:${ss}`;
 }
 
-const STATS_PERIODS = { today: 1, week: 7, month: 30 };
+// Days the summary and the call list cover; "all" does not limit the list.
+const STATS_PERIODS = { all: null, today: 1, week: 7, month: 30 };
 const CALLMONITOR_STATES = ["idle", "ringing", "dialing", "talking"];
 
 const CALLMONITOR_VISUALS = {
@@ -1200,8 +1231,11 @@ class FritzboxPhoneCard extends HTMLElement {
     const newStateObj = this._config.new_calls_entity
       ? this._hass.states[this._config.new_calls_entity]
       : undefined;
+    const callsEntityId = this._config.calls_entity;
+    const callsStateObj = callsEntityId ? this._hass.states[callsEntityId] : undefined;
     if (
       stateObj === this._lastStateObj &&
+      callsStateObj === this._lastCallsStateObj &&
       tamStateObj === this._lastTamStateObj &&
       newStateObj === this._lastNewStateObj &&
       t.lang === this._lastLang
@@ -1209,6 +1243,7 @@ class FritzboxPhoneCard extends HTMLElement {
       return;
     }
     this._lastStateObj = stateObj;
+    this._lastCallsStateObj = callsStateObj;
     this._lastTamStateObj = tamStateObj;
     this._lastNewStateObj = newStateObj;
     this._lastLang = t.lang;
@@ -1235,8 +1270,12 @@ class FritzboxPhoneCard extends HTMLElement {
     const stale = [];
     const current = this._current(entityId, stateObj, stale);
     const tamCurrent = this._current(tamEntityId, tamStateObj, stale);
+    // Only the call monitor uses a linked call list.
+    const isMonitor = !!current && this._entityKind(current) === "monitor";
+    const callsCurrent = isMonitor ? this._current(callsEntityId, callsStateObj, stale) : undefined;
     this._offline = new Set(
       [
+        callsCurrent !== undefined && callsCurrent !== callsStateObj && callsEntityId,
         current !== stateObj && entityId,
         tamCurrent !== tamStateObj && tamEntityId,
       ].filter(Boolean)
@@ -1245,7 +1284,8 @@ class FritzboxPhoneCard extends HTMLElement {
       ? stale.reduce((a, b) => (Date.parse(a) <= Date.parse(b) ? a : b))
       : null;
 
-    this._privacyOn = this._privacyEnabled(current, tamCurrent);
+    // The call monitor stays readable in privacy mode.
+    this._privacyOn = !isMonitor && this._privacyEnabled(current, tamCurrent);
 
     const card = document.createElement("ha-card");
     const attrs = (current && current.attributes) || {};
@@ -1273,11 +1313,11 @@ class FritzboxPhoneCard extends HTMLElement {
       // Same "X new" pill as the standalone answering machine card - counts
       // ALL new messages on the (linked) TAM entity, not just the ones that
       // happened to get matched to a currently-visible call row.
-      header.appendChild(
+      const pill =
         kind === "messages"
           ? this._buildNewPill(attrs.messages, entityId)
-          : this._buildNewPill(tamContext.messages, tamContext.entityId)
-      );
+          : this._buildNewPill(tamContext.messages, tamContext.entityId);
+      if (pill) header.appendChild(pill);
     } else if (!unavailable && kind === "phonebook") {
       const pill = document.createElement("span");
       pill.className = "fb-pill fb-pill-quiet";
@@ -1301,7 +1341,7 @@ class FritzboxPhoneCard extends HTMLElement {
     } else if (kind === "phonebook") {
       content.appendChild(this._buildPhonebook(attrs.contacts, entityId));
     } else if (kind === "monitor") {
-      content.appendChild(this._buildCallMonitor(current));
+      content.appendChild(this._buildCallMonitor(current, callsCurrent));
     } else {
       content.appendChild(emptyNotice(t("wrong_entity")));
     }
@@ -1324,12 +1364,11 @@ class FritzboxPhoneCard extends HTMLElement {
       this._ui.onlyNew = kept.length ? new Set(kept) : null;
     }
     const active = !!this._ui.onlyNew;
-    const clickable = active || fresh.length > 0;
-    const pill = document.createElement(clickable ? "button" : "span");
-    // Orange only while something waits to be listened to (or is filtered).
-    pill.className = clickable ? "fb-pill" : "fb-pill fb-pill-quiet";
+    // Nothing new and no filter to end: no pill at all.
+    if (!active && fresh.length === 0) return null;
+    const pill = document.createElement("button");
+    pill.className = "fb-pill";
     pill.textContent = fresh.length > 0 ? t("n_new", { n: fresh.length }) : t("all_read");
-    if (!clickable) return pill;
 
     pill.type = "button";
     const action = t(active ? "show_all" : "only_new");
@@ -1390,11 +1429,11 @@ class FritzboxPhoneCard extends HTMLElement {
   _restoreFocus(info) {
     if (!info) return;
     if (info.pill) {
-      const pill = this.shadowRoot.querySelector(".fb-pill");
-      if (!pill) return;
-      // With nothing new left it is a label; keep the keyboard user there.
-      if (pill.tagName !== "BUTTON") pill.tabIndex = -1;
-      pill.focus({ preventScroll: true });
+      // With nothing new left the pill is gone: go on to the first row.
+      const target =
+        this.shadowRoot.querySelector("button.fb-pill") ||
+        this.shadowRoot.querySelector(".fb-row:not(.fb-limit-hidden) .fb-main");
+      if (target) target.focus({ preventScroll: true });
       return;
     }
     const row = [...this.shadowRoot.querySelectorAll(".fb-row")].find((r) => r.dataset.key === info.key);
@@ -1719,7 +1758,7 @@ class FritzboxPhoneCard extends HTMLElement {
   // Call monitor
   // ------------------------------------------------------------------
 
-  _buildCallMonitor(stateObj) {
+  _buildCallMonitor(stateObj, callsStateObj) {
     const t = this._t;
     const state = stateObj.state;
     const attrs = stateObj.attributes || {};
@@ -1727,10 +1766,6 @@ class FritzboxPhoneCard extends HTMLElement {
 
     const wrap = document.createElement("div");
     wrap.className = `fb-cm${state === "idle" ? " fb-cm-idle" : ""}`;
-    // Screen readers announce a call as it starts ringing.
-    wrap.setAttribute("role", "status");
-    wrap.setAttribute("aria-live", "polite");
-
     const iconEl = document.createElement("div");
     iconEl.className = `fb-cm-icon ${visuals.cls}`;
     iconEl.appendChild(haIcon(visuals.icon));
@@ -1749,6 +1784,36 @@ class FritzboxPhoneCard extends HTMLElement {
       // callmonitor.py) - "with"/"to"/"from" cover talking->idle, an
       // unanswered outgoing call, and a missed incoming call respectively.
       const lastNumber = attrs.with || attrs.to || attrs.from;
+      // Without one (e.g. after a restart) a linked call list fills in.
+      const listed =
+        !lastNumber && callsStateObj && Array.isArray(callsStateObj.attributes.calls)
+          ? callsStateObj.attributes.calls[0]
+          : null;
+      if (listed) {
+        const nameRow = document.createElement("div");
+        nameRow.className = "fb-cm-name-row";
+        const nameEl = document.createElement("span");
+        nameEl.className = "fb-cm-name";
+        nameEl.textContent = t("last_call", {
+          name: displayName(t, listed.name, listed.reverse_name, callNumber(listed)),
+        });
+        nameRow.appendChild(nameEl);
+        main.appendChild(nameRow);
+        main.appendChild(
+          metaLine([formatDatum(listed.date, t), callDurationText(t, listed), { text: listed.device, shrink: true }])
+        );
+        wrap.appendChild(main);
+        const number = dialableNumber(callNumber(listed));
+        return this._buildMonitorRow(wrap, {
+          entityId: callsStateObj.entity_id,
+          key: `${stateObj.entity_id}|cm|${callNumber(listed)}`,
+          items: callDetails(t, listed),
+          number: listed.is_fax ? "" : number,
+          item: listed,
+          outgoing: listed.type === "outgoing",
+          dial: true,
+        });
+      }
       if (lastNumber) {
         const lastName = attrs.with_name || attrs.to_name || attrs.from_name;
         const nameRow = document.createElement("div");
@@ -1776,7 +1841,7 @@ class FritzboxPhoneCard extends HTMLElement {
       }
 
       wrap.appendChild(main);
-      return wrap;
+      return this._buildMonitorRow(wrap, this._monitorCall(stateObj));
     }
 
     let name = null;
@@ -1842,7 +1907,95 @@ class FritzboxPhoneCard extends HTMLElement {
     main.appendChild(meta);
 
     wrap.appendChild(main);
-    return wrap;
+    return this._buildMonitorRow(wrap, this._monitorCall(stateObj));
+  }
+
+  // What the details and buttons under the monitor are about.
+  _monitorCall(stateObj) {
+    const t = this._t;
+    const state = stateObj.state;
+    const attrs = stateObj.attributes || {};
+    const outgoing = attrs.type === "outgoing" || state === "dialing" || (!attrs.from && !!attrs.to);
+    const raw = attrs.with || (outgoing ? attrs.to : attrs.from) || attrs.to || attrs.from || "";
+    const name = attrs.with_name || (outgoing ? attrs.to_name : attrs.from_name) || null;
+    const item = { ...attrs, name };
+    const items = [];
+    if (raw) {
+      items.push([t("d_number"), raw]);
+      const own = outgoing ? attrs.from : attrs.to;
+      const began = attrs.started || attrs.initiated;
+      if (state === "idle" && began) items.push([t("d_begin"), formatDateObj(new Date(began), t)]);
+      if (state === "idle" && attrs.closed) items.push([t("d_end"), formatDateObj(new Date(attrs.closed), t)]);
+      if (state === "idle" && attrs.duration_formatted) items.push([t("d_duration"), attrs.duration_formatted]);
+      if (attrs.area_name) items.push([t("d_place"), attrs.area_name]);
+      if (own && own !== raw) items.push([t(outgoing ? "d_own_extension" : "d_own_number"), own]);
+      items.push(...spamDetailItems(t, item), ...reverseDetailItems(t, item));
+    }
+    return {
+      entityId: stateObj.entity_id,
+      key: `${stateObj.entity_id}|cm|${raw}`,
+      items,
+      number: dialableNumber(raw),
+      item,
+      outgoing,
+      // While a call is going on there is nothing to call back.
+      dial: state === "idle",
+    };
+  }
+
+  // Makes the monitor tappable: details and buttons for the call it shows,
+  // the entity's dialog while there is no call (or with `more-info`).
+  _buildMonitorRow(wrap, { entityId, key, items, number, item, outgoing, dial }) {
+    const row = document.createElement("div");
+    row.className = `fb-row fb-cm-row${this._ui.expanded.has(key) ? " is-expanded" : ""}`;
+    row.dataset.key = key;
+    // Screen readers announce a call as it starts ringing.
+    const live = document.createElement("div");
+    live.setAttribute("role", "status");
+    live.setAttribute("aria-live", "polite");
+    wrap.classList.add("fb-main");
+    live.appendChild(wrap);
+    row.appendChild(live);
+
+    if (items.length === 0 || this._config.tap_action === "more-info") {
+      const open = () =>
+        this.dispatchEvent(
+          new CustomEvent("hass-more-info", {
+            detail: { entityId: this._config.entity },
+            bubbles: true,
+            composed: true,
+          })
+        );
+      wrap.setAttribute("role", "button");
+      wrap.tabIndex = 0;
+      wrap.addEventListener("click", open);
+      wrap.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        open();
+      });
+      return row;
+    }
+
+    this._makeToggle(wrap, row, key, entityId);
+    const chevron = haIcon("mdi:chevron-down", "fb-chevron");
+    chevron.setAttribute("aria-hidden", "true");
+    wrap.appendChild(chevron);
+    const details = buildDetails(items);
+    if (number) {
+      this._appendRowButtons(details, {
+        key,
+        entityId,
+        number,
+        item,
+        outgoing,
+        dial: dial && this._config.show_dial !== false,
+        dialLabel: outgoing ? "redial" : "callback",
+        manage: this._config.show_manage === true,
+      });
+    }
+    row.appendChild(details);
+    return row;
   }
 
   _startCallMonitorTimer(el, isoTimestamp) {
@@ -1883,9 +2036,10 @@ class FritzboxPhoneCard extends HTMLElement {
 
   // Summary line with a switch between today, 7 and 30 days. The longer
   // periods add one bar per day. It only knows the calls the box still lists.
-  _buildStats(calls) {
+  _buildStats(calls, onChange) {
     const t = this._t;
-    const days = STATS_PERIODS[this._ui.period] || 1;
+    const period = this._ui.period || "all";
+    const days = STATS_PERIODS[period];
     const today = new Date();
     const first = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29);
     const perDay = Array.from({ length: 30 }, () => ({ calls: 0, missed: 0 }));
@@ -1904,9 +2058,10 @@ class FritzboxPhoneCard extends HTMLElement {
     }
     if (!any) return null;
 
-    const shown = perDay.slice(30 - days);
-    const total = shown.reduce((sum, day) => sum + day.calls, 0);
-    const missed = shown.reduce((sum, day) => sum + day.missed, 0);
+    const shown = days ? perDay.slice(30 - days) : [];
+    const counted = days ? shown : [{ calls: calls.length, missed: calls.filter((c) => c.type === "missed").length }];
+    const total = counted.reduce((sum, day) => sum + day.calls, 0);
+    const missed = counted.reduce((sum, day) => sum + day.missed, 0);
     const box = document.createElement("div");
     box.className = "fb-stats-box";
 
@@ -1914,24 +2069,26 @@ class FritzboxPhoneCard extends HTMLElement {
     head.className = "fb-stats-head";
     const line = document.createElement("div");
     line.className = "fb-stats";
-    const suffix = days === 1 ? "" : "_days";
+    const suffix = !days ? "_all" : days === 1 ? "" : "_days";
     const key = total === 0 ? "stats_none" : total === 1 ? "stats_one" : "stats";
     line.textContent = t(key + suffix, { calls: total, missed, days });
     head.appendChild(line);
 
     const switcher = document.createElement("div");
     switcher.className = "fb-periods";
-    for (const [period, length] of Object.entries(STATS_PERIODS)) {
+    for (const name of Object.keys(STATS_PERIODS)) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "fb-period";
-      button.textContent = t(`period_${period}`);
-      button.setAttribute("aria-pressed", String(length === days));
+      button.textContent = t(`period_${name}`);
+      button.dataset.period = name;
+      button.setAttribute("aria-pressed", String(name === period));
       button.addEventListener("click", () => {
-        this._ui.period = period;
-        const fresh = this._buildStats(calls);
+        this._ui.period = name;
+        const fresh = this._buildStats(calls, onChange);
         box.replaceWith(fresh);
         fresh.querySelector('[aria-pressed="true"]').focus();
+        onChange();
       });
       switcher.appendChild(button);
     }
@@ -1997,8 +2154,11 @@ class FritzboxPhoneCard extends HTMLElement {
 
     // The statistics describe all calls, not the filtered messages below.
     if (this._config.show_stats !== false && !this._ui.onlyNew) {
-      const stats = this._buildStats(calls);
-      if (stats) body.appendChild(stats);
+      const stats = this._buildStats(calls, () => this._applyCallFilter(list, activeTypes));
+      if (stats) {
+        body.appendChild(stats);
+        list.dataset.byPeriod = "1";
+      }
     }
     if (this._config.show_legend !== false && !this._ui.onlyNew) {
       body.appendChild(
@@ -2083,6 +2243,7 @@ class FritzboxPhoneCard extends HTMLElement {
     }${this._ui.expanded.has(key) ? " is-expanded" : ""}`;
     row.dataset.type = cls;
     row.dataset.key = key;
+    row.dataset.age = daysAgo(call.date);
     const masked = this._isMasked(key);
 
     const iconEl = document.createElement("div");
@@ -2154,11 +2315,23 @@ class FritzboxPhoneCard extends HTMLElement {
       this._showOnlyNew(list, rows);
       return;
     }
-    const shown = this._applyRowLimit(list, rows.filter((row) => activeTypes.has(row.dataset.type)), rows, () =>
-      this._applyCallFilter(list, activeTypes)
-    );
+    const days = list.dataset.byPeriod ? STATS_PERIODS[this._ui.period || "all"] : null;
+    const ofType = rows.filter((row) => activeTypes.has(row.dataset.type));
+    const inPeriod = days ? ofType.filter((row) => row.dataset.age !== "" && Number(row.dataset.age) < days) : ofType;
+    const shown = this._applyRowLimit(list, inPeriod, rows, () => this._applyCallFilter(list, activeTypes));
     const emptyMsg = list.querySelector(".fb-filter-empty");
-    if (emptyMsg) emptyMsg.style.display = shown === 0 && rows.length > 0 ? "block" : "none";
+    if (!emptyMsg) return;
+    emptyMsg.style.display = shown === 0 && rows.length > 0 ? "block" : "none";
+    // Say which filter is the reason, and offer the way out of the period.
+    const byPeriod = inPeriod.length === 0 && ofType.length > 0;
+    emptyMsg.replaceChildren(textSpan(this._t(byPeriod ? "no_period_match" : "no_filter_match")));
+    if (!byPeriod) return;
+    const all = document.createElement("button");
+    all.type = "button";
+    all.className = "fb-link-btn";
+    all.textContent = this._t("show_all_calls");
+    all.addEventListener("click", () => list.parentElement.querySelector('[data-period="all"]').click());
+    emptyMsg.appendChild(all);
   }
 
   // Shows the first `rows` of `candidates` (all of them once the list was
@@ -2761,6 +2934,7 @@ class FritzboxPhoneCardEditor extends HTMLElement {
   // The integration also has plain number sensors (calls/talk time today)
   // the card cannot show, so the pickers list only the usable ones.
   _pickable(wanted) {
+    if (wanted === "calls") return this._pickCallLists();
     const states = (this._hass && this._hass.states) || {};
     const ids = Object.keys(states).filter((id) => {
       if (!id.startsWith("sensor.")) return false;
@@ -2773,6 +2947,12 @@ class FritzboxPhoneCardEditor extends HTMLElement {
         (wanted !== "messages" && CALLMONITOR_STATES.includes(states[id].state))
       );
     });
+    return { entity: { domain: "sensor", integration: "fritzbox_phone", include_entities: ids } };
+  }
+
+  _pickCallLists() {
+    const all = this._pickable().entity.include_entities;
+    const ids = all.filter((id) => Array.isArray((this._hass.states[id].attributes || {}).calls));
     return { entity: { domain: "sensor", integration: "fritzbox_phone", include_entities: ids } };
   }
 
@@ -2832,10 +3012,13 @@ class FritzboxPhoneCardEditor extends HTMLElement {
         { name: "tam_entity", selector: tamEntities }
       );
     }
+    if (kind === "monitor") {
+      schema.push({ name: "calls_entity", selector: this._pickable("calls") });
+    }
     if (kind === "messages") {
       schema.push({ name: "mark_read_on_play", selector: { boolean: {} } });
     }
-    if (["calls", "messages", "phonebook"].includes(kind)) {
+    if (["calls", "messages", "phonebook", "monitor"].includes(kind)) {
       schema.push({ name: "show_dial", selector: { boolean: {} } });
       const phones = this._dialPhones();
       if (phones.length) {
@@ -2853,7 +3036,7 @@ class FritzboxPhoneCardEditor extends HTMLElement {
         });
       }
     }
-    if (["calls", "messages"].includes(kind)) {
+    if (["calls", "messages", "monitor"].includes(kind)) {
       schema.push({ name: "show_manage", selector: { boolean: {} } });
     }
     if (["calls", "messages", "phonebook"].includes(kind)) {
@@ -2871,7 +3054,7 @@ class FritzboxPhoneCardEditor extends HTMLElement {
         },
       });
     }
-    if (["calls", "messages"].includes(kind)) {
+    if (["calls", "messages", "monitor"].includes(kind)) {
       schema.push({
         name: "tap_action",
         selector: {
