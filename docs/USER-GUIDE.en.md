@@ -527,6 +527,13 @@ for the most recently ended call: name/number, start–end (e.g.
 (e.g. "1:09:18" instead of the duration from the call list rounded to
 minutes).
 
+Tapping expands the details below the call, with "Call back" or "Call again"
+and, with `show_manage`, "Add to phonebook" and "Block". While it is ringing or
+a call is going on there is no call button; "Block" does not end the running
+call. Without a call, or with `tap_action: more-info`, tapping opens the
+entity. If the monitor knows no last call (after a restart, for example),
+`calls_entity` makes it show the newest entry of that call list.
+
 **Integrating the answering machine into the call list:** With the optional
 option `tam_entity`, an answering machine sensor can be linked to the
 call list – **not** as an additional list, but directly within the
@@ -590,6 +597,7 @@ mark_read_on_play: true
 ```yaml
 type: custom:fritzbox-phone-card
 entity: sensor.YOUR_CALL_MONITOR
+calls_entity: sensor.YOUR_FRITZBOX_CALL_LIST
 ```
 
 ```yaml
@@ -613,11 +621,12 @@ errors as a Home Assistant notice instead of a dialog.
 | `mark_seen_entity` | – | Call list only: the "Mark calls as seen" button; the card presses it once the list has been shown for a moment (not in the editor preview). Resets the "New calls" sensor |
 | `hidden_types` | – | Call list only: list of `outgoing`, `incoming`, `missed`, `answering_machine` hidden when opened (the legend switches them back on) |
 | `tam_entity` | – (optional) | Call list only: linked `sensor.*_<answering_machine>` - calls that went there get play/delete directly in their row |
-| `show_stats` | on | Call list only: summary "Today: x calls, y missed" with a switch to 7 or 30 days (then with one bar per day) |
-| `show_dial` | on | Call list, answering machine, phonebook: "Call back" buttons, in the phonebook "Call" (via `fritzbox_phone.dial`) |
+| `calls_entity` | – (optional) | Call monitor only: call list whose newest entry is shown while the monitor knows no last call |
+| `show_stats` | on | Call list only: summary with a period switch (All, Today, 7, 30 days) that filters the list, too; one bar per day for 7 and 30 days |
+| `show_dial` | on | Call list, answering machine, phonebook, call monitor: "Call back" buttons, in the phonebook "Call" (via `fritzbox_phone.dial`) |
 | `dial_phone` | – (optional) | Which phone rings for a call back (a name from `dial_phones` of the phones sensor); without one the phone set on the box rings. Offered in the editor when the phones sensor lists phones |
-| `show_manage` | off | Call list, answering machine: buttons "Block" (asks inside the row first, via `fritzbox_phone.block_number`) and "Add to phonebook" (asks for the name inside the row, via `fritzbox_phone.add_contact`; only for callers without a name) |
-| `tap_action` | `expand` | Call list/answering machine: tapping a row expands details (`expand`) or opens the entity (`more-info`) |
+| `show_manage` | off | Call list, answering machine, call monitor: buttons "Block" (asks inside the row first, via `fritzbox_phone.block_number`) and "Add to phonebook" (asks for the name inside the row, via `fritzbox_phone.add_contact`; only for callers without a name) |
+| `tap_action` | `expand` | Call list/answering machine/call monitor: tapping a row expands details (`expand`) or opens the entity (`more-info`) |
 | `mark_read_on_play` | on | Answering machine only (also as `tam_entity`): automatically mark the message as read when played |
 
 The legend is clickable: a click on an entry hides all calls

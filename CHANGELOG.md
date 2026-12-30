@@ -4,8 +4,17 @@ Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
 ## Unveröffentlicht
 
+### Neu
+
+- **Karte (Anrufmonitor)**
+  - Antippen klappt Details zum Anruf auf, mit Rückruf und, mit `show_manage`, „Ins Telefonbuch“ und „Sperren“. Ohne Anruf öffnet es die Entität.
+  - Neue Option `calls_entity`: Kennt der Monitor keinen letzten Anruf, zeigt er den neuesten Eintrag der Anrufliste.
+
 ### Geändert
 
+- **Karte (Anrufliste und Anrufbeantworter)**
+  - Der Zeitraum-Schalter filtert jetzt auch die Liste. Neu ist „Alle“ als Vorauswahl.
+  - Die Anzeige „Alles gelesen“ erscheint nicht mehr, wenn nichts neu ist.
 - Die Sensoren „Anrufe heute“, „Gesprächszeit heute“ und „Spam-Anrufe heute“ rechnen bei langen Anruflisten schneller. (#21)
 
 ## 2.9.1 – 2026-12-16
