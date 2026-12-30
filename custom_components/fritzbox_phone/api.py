@@ -112,8 +112,10 @@ UNSUPPORTED_ERRORS = (FritzServiceError, FritzActionError, FritzSecurityError)
 # The box answers 713 (no such array index) and 714 (no such entry) with these;
 # neither is a FritzActionError.
 NO_SUCH_ENTRY_ERRORS = (FritzArrayIndexError, FritzLookUpError)
-# A phone group that cannot be read must not take the other groups down.
-GROUP_ERRORS = (FritzConnectionException,) + (requests.RequestException, OSError, ValueError)
+# A phone group the box refuses must not take the other groups down. No answer
+# at all (OSError, timeouts included) is different: it fails the whole read, so
+# the last good one stays and not every request runs into its timeout.
+GROUP_ERRORS = (FritzConnectionException, ValueError)
 
 ONTEL_SERVICE = "X_AVM-DE_OnTel1"
 TAM_SERVICE = "X_AVM-DE_TAM1"
@@ -132,7 +134,8 @@ MAX_VOIP_ACCOUNTS = 20
 
 # A FRITZ!Box stalls for about a second on the request that follows a large
 # answer on the same keep-alive connection (measured on a 7590 AX: no stall
-# after 22 KB, one after 34 KB). A new connection costs a few milliseconds.
+# after 22 KB, one after 34 KB). Plain HTTP only: over TLS it does not stall,
+# and a new connection costs a handshake of 0.1 s or more.
 LARGE_ANSWER = 16 * 1024
 
 
@@ -161,9 +164,7 @@ class PhoneConnection(FritzConnection):
     """
 
     def _load_router_api(self, *args: Any, **kwargs: Any) -> None:
-        adapter = FreshAfterLargeAdapter()
-        for scheme in ("http://", "https://"):
-            self.session.mount(scheme, adapter)
+        self.session.mount("http://", FreshAfterLargeAdapter())
         super()._load_router_api(*args, **kwargs)
 
 
@@ -1143,10 +1144,6 @@ class FritzBoxPhoneClient:
                 name = self._call(VOIP_SERVICE, "X_AVM-DE_GetPhonePort", NewIndex=index).get(
                     "NewX_AVM-DE_PhoneName"
                 )
-            except OSError:
-                # A box that does not answer at all (timeouts included) would
-                # cost the full timeout for every one of the ports.
-                raise
             except GROUP_ERRORS:
                 continue  # the index range starts at 1 on a real box; gaps are possible
             if name and name not in names:
@@ -1226,8 +1223,6 @@ class FritzBoxPhoneClient:
         phones = Phones()
         try:
             phones.dial_phones = self.get_dial_phones()
-        except OSError:
-            raise  # no answer: keep the last read and try again next poll
         except GROUP_ERRORS as err:
             _LOGGER.debug("Wählhilfe-Telefone nicht lesbar: %s", redact(err))
         try:
@@ -1270,6 +1265,7 @@ class FritzBoxPhoneClient:
     def download(self, url: str) -> bytes:
         """Download a resource URL (e.g. a TAM recording) using the
         authenticated TR-064 session."""
+        started = time.monotonic()
         try:
             # The lock covers the request only: reading the body can take
             # minutes, and polling and every service call would wait behind it.
@@ -1287,6 +1283,8 @@ class FritzBoxPhoneClient:
                 "möglicherweise wurde die Nachricht zwischenzeitlich gelöscht "
                 "oder enthält keine Sprachaufnahme."
             ) from err
+        finally:
+            _log_duration(f"Download {urlparse(url).path}", started)
 
     @staticmethod
     def _read_limited(response: requests.Response) -> bytes:

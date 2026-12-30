@@ -7,7 +7,7 @@ All notable changes to this integration are recorded here.
 ### Changed
 
 - **Startup and connection**
-  - Connecting to the FRITZ!Box is much faster. The box stalls for about a second when the same connection is used again after a large answer; the integration now reconnects after one. Measured on a 7590 AX: 1 s instead of 4.5 s.
+  - Without TLS, connecting to the FRITZ!Box is much faster. The box stalls for about a second when the same connection is used again after a large answer; the integration now reconnects after one. Measured on a 7590 AX: 1 s instead of 4.5 s.
   - The debug log states how long each request to the box took.
 
 ### Fixed

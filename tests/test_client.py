@@ -93,7 +93,11 @@ def test_the_fresh_connections_are_in_place_before_the_box_is_described(monkeypa
     connection = object.__new__(api.PhoneConnection)
     connection.session = requests.Session()
     connection._load_router_api()
-    assert [type(adapter) for adapter in seen] == [api.FreshAfterLargeAdapter] * 2
+    # Over TLS the box does not stall, and a new connection costs a handshake.
+    assert [type(adapter) for adapter in seen] == [
+        api.FreshAfterLargeAdapter,
+        requests.adapters.HTTPAdapter,
+    ]
 
 
 def test_requests_to_the_box_are_timed_in_the_debug_log(caplog) -> None:
@@ -461,6 +465,16 @@ def test_a_box_that_stops_answering_ends_the_phone_probe() -> None:
     with pytest.raises(requests.exceptions.Timeout):
         client.get_phones()
     assert len(box.actions) == 1
+
+
+@pytest.mark.parametrize(
+    "action", ["X_AVM-DE_DialGetConfig", "GetNumberOfDectEntries", "X_AVM-DE_GetClients"]
+)
+def test_no_answer_after_the_port_probe_fails_the_phone_read_too(action) -> None:
+    # Half a result would be kept for an hour in place of the last good one.
+    client, _ = _client({action: requests.exceptions.ConnectionError("gone")})
+    with pytest.raises(requests.exceptions.ConnectionError):
+        client.get_phones()
 
 
 def test_dial_and_hangup() -> None:
