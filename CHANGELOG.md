@@ -2,11 +2,11 @@
 
 Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
-## Unveröffentlicht
+## 2.10.0 – 2026-12-30
 
 ### Neu
 
-- **Karte (Anrufmonitor)**
+- **Anrufmonitor-Karte**
   - Antippen klappt Details zum Anruf auf, mit Rückruf und, mit `show_manage`, „Ins Telefonbuch“ und „Sperren“. Ohne Anruf öffnet es die Entität.
   - Neue Option `calls_entity`: Kennt der Monitor keinen letzten Anruf, zeigt er den neuesten Eintrag der Anrufliste.
 
@@ -20,7 +20,7 @@ Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
 ### Behoben
 
-- **Karte (Anrufmonitor)**
+- **Anrufmonitor-Karte**
   - Nach einem verpassten Anruf nennt die Zeile „Letzter Anruf“ die Nummer des Anrufers statt der eigenen Nummer.
 
 ## 2.9.1 – 2026-12-16

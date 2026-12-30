@@ -2,11 +2,11 @@
 
 All notable changes to this integration are recorded here.
 
-## Unreleased
+## 2.10.0 – 2026-12-30
 
 ### New
 
-- **Card (call monitor)**
+- **Call monitor card**
   - Tapping expands the details of the call, with call back and, with `show_manage`, "Add to phonebook" and "Block". Without a call it opens the entity.
   - New option `calls_entity`: if the monitor knows no last call, it shows the newest entry of the call list.
 
@@ -20,7 +20,7 @@ All notable changes to this integration are recorded here.
 
 ### Fixed
 
-- **Card (call monitor)**
+- **Call monitor card**
   - After a missed call the "Last call" line names the number of the caller instead of your own number.
 
 ## 2.9.1 – 2026-12-16
