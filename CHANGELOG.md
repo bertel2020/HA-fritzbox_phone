@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
+## Unveröffentlicht
+
+### Geändert
+
+- Die Sensoren „Anrufe heute“, „Gesprächszeit heute“ und „Spam-Anrufe heute“ rechnen bei langen Anruflisten schneller. (#21)
+
 ## 2.9.1 – 2026-12-16
 
 ### Behoben

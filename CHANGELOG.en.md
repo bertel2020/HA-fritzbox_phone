@@ -2,6 +2,12 @@
 
 All notable changes to this integration are recorded here.
 
+## Unreleased
+
+### Changed
+
+- The "Calls today", "Talk time today" and "Spam calls today" sensors compute faster with long call lists. (#21)
+
 ## 2.9.1 – 2026-12-16
 
 ### Fixed
