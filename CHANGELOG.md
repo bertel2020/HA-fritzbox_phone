@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 
+## Unveröffentlicht
+
+### Geändert
+
+- **Start und Verbindung**
+  - Die Verbindung zur FRITZ!Box wird deutlich schneller aufgebaut. Die Box hängt rund eine Sekunde, wenn nach einer großen Antwort dieselbe Verbindung weiter genutzt wird; danach wird jetzt neu verbunden. Gemessen an einer 7590 AX: 1 s statt 4,5 s.
+  - Das Debug-Log nennt für jede Anfrage an die Box die Dauer.
+
+### Behoben
+
+- **Telefone**
+  - Antwortet die Box beim Lesen der Telefone nicht, wird nicht mehr jeder Anschluss einzeln bis zur Zeitüberschreitung durchprobiert.
+
 ## 2.10.0 – 2026-12-30
 
 ### Neu

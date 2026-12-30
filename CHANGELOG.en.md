@@ -2,6 +2,19 @@
 
 All notable changes to this integration are recorded here.
 
+## Unreleased
+
+### Changed
+
+- **Startup and connection**
+  - Connecting to the FRITZ!Box is much faster. The box stalls for about a second when the same connection is used again after a large answer; the integration now reconnects after one. Measured on a 7590 AX: 1 s instead of 4.5 s.
+  - The debug log states how long each request to the box took.
+
+### Fixed
+
+- **Phones**
+  - If the box does not answer while the phones are read, the integration no longer tries every port one by one until each times out.
+
 ## 2.10.0 – 2026-12-30
 
 ### New

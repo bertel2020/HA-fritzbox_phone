@@ -1,6 +1,8 @@
 """The TR-064 client: what it asks the box and how it reads the answers."""
 from __future__ import annotations
 
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import logging
 import threading
 from xml.etree import ElementTree as ET
 
@@ -44,9 +46,66 @@ def _client(answers: dict[str, object] | None = None, xml: str | None = None, us
 # --- connecting -----------------------------------------------------------
 
 
+class _KeepAlive(BaseHTTPRequestHandler):
+    """Answers with as many bytes as the path asks for and notes the peer."""
+
+    protocol_version = "HTTP/1.1"
+
+    def do_GET(self) -> None:
+        self.server.peers.append(self.client_address[1])
+        body = b"x" * int(self.path.lstrip("/"))
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args) -> None:
+        pass
+
+
+def test_a_large_answer_is_followed_by_a_fresh_connection(socket_enabled) -> None:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _KeepAlive)
+    server.peers = []
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        session = requests.Session()
+        session.mount("http://", api.FreshAfterLargeAdapter())
+        base = f"http://127.0.0.1:{server.server_port}"
+        for size in (100, 100, api.LARGE_ANSWER + 1, 100, 100):
+            assert len(session.get(f"{base}/{size}").content) == size
+        session.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+    first, second, large, after, last = server.peers
+    assert first == second == large
+    assert after != large
+    assert last == after
+
+
+def test_the_fresh_connections_are_in_place_before_the_box_is_described(monkeypatch) -> None:
+    seen = []
+
+    def _load(self, *args, **kwargs):
+        seen.extend(self.session.get_adapter(f"{scheme}://box") for scheme in ("http", "https"))
+
+    monkeypatch.setattr(api.FritzConnection, "_load_router_api", _load)
+    connection = object.__new__(api.PhoneConnection)
+    connection.session = requests.Session()
+    connection._load_router_api()
+    assert [type(adapter) for adapter in seen] == [api.FreshAfterLargeAdapter] * 2
+
+
+def test_requests_to_the_box_are_timed_in_the_debug_log(caplog) -> None:
+    client, _ = _client()
+    caplog.set_level(logging.DEBUG, logger=api._LOGGER.name)
+    client._call(api.ONTEL_SERVICE, "GetCallList")
+    assert "GetCallList" in caplog.text and " ms" in caplog.text
+
+
 def test_connect_reads_serial_and_version(monkeypatch) -> None:
     box = _Box({"GetInfo": {"NewSerialNumber": "ABC", "NewSoftwareVersion": "7.57"}})
-    monkeypatch.setattr(api, "FritzConnection", lambda **kwargs: box)
+    monkeypatch.setattr(api, "PhoneConnection", lambda **kwargs: box)
     client = FritzBoxPhoneClient("fritz.box", None, "user", "pw", False)
     client.connect()
     assert (client.serial_number, client.software_version) == ("ABC", "7.57")
@@ -55,7 +114,7 @@ def test_connect_reads_serial_and_version(monkeypatch) -> None:
 
 def test_connect_survives_a_user_who_may_not_read_device_info(monkeypatch) -> None:
     box = _Box({"GetInfo": FritzSecurityError("no")})
-    monkeypatch.setattr(api, "FritzConnection", lambda **kwargs: box)
+    monkeypatch.setattr(api, "PhoneConnection", lambda **kwargs: box)
     client = FritzBoxPhoneClient("fritz.box", None, "user", "pw", False)
     client.connect()
     assert client.serial_number is None and client.software_version is None
@@ -395,6 +454,13 @@ def test_answering_machine_actions() -> None:
 
 
 # --- dial help ------------------------------------------------------------
+
+
+def test_a_box_that_stops_answering_ends_the_phone_probe() -> None:
+    client, box = _client({"X_AVM-DE_GetPhonePort": requests.exceptions.Timeout("slow")})
+    with pytest.raises(requests.exceptions.Timeout):
+        client.get_phones()
+    assert len(box.actions) == 1
 
 
 def test_dial_and_hangup() -> None:

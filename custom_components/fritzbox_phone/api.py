@@ -130,6 +130,47 @@ MAX_DECT_HANDSETS = 16
 MAX_VOIP_ACCOUNTS = 20
 
 
+# A FRITZ!Box stalls for about a second on the request that follows a large
+# answer on the same keep-alive connection (measured on a 7590 AX: no stall
+# after 22 KB, one after 34 KB). A new connection costs a few milliseconds.
+LARGE_ANSWER = 16 * 1024
+
+
+class FreshAfterLargeAdapter(requests.adapters.HTTPAdapter):
+    """Does not reuse a connection that carried a large answer."""
+
+    _drop = False
+
+    def send(self, request: requests.PreparedRequest, *args: Any, **kwargs: Any) -> requests.Response:
+        if self._drop:
+            self._drop = False
+            # Closes idle connections only; a download still being read keeps its own.
+            self.poolmanager.clear()
+        response = super().send(request, *args, **kwargs)
+        length = response.headers.get("Content-Length", "")
+        if length.isdigit() and int(length) > LARGE_ANSWER:
+            self._drop = True
+        return response
+
+
+class PhoneConnection(FritzConnection):
+    """FritzConnection with FreshAfterLargeAdapter in place from the first request.
+
+    The constructor creates the session and reads the box's description in one
+    go, so this hooks in where that reading starts.
+    """
+
+    def _load_router_api(self, *args: Any, **kwargs: Any) -> None:
+        adapter = FreshAfterLargeAdapter()
+        for scheme in ("http://", "https://"):
+            self.session.mount(scheme, adapter)
+        super()._load_router_api(*args, **kwargs)
+
+
+def _log_duration(what: str, started: float) -> None:
+    _LOGGER.debug("%s: %.0f ms", what, (time.monotonic() - started) * 1000)
+
+
 @dataclass
 class PhonebookNumber:
     number: str
@@ -421,11 +462,20 @@ class FritzBoxPhoneClient:
 
     def _call(self, service: str, action: str, **arguments: Any) -> dict[str, Any]:
         with self._lock:
-            return self.fc.call_action(service, action, **arguments)
+            started = time.monotonic()
+            try:
+                return self.fc.call_action(service, action, **arguments)
+            finally:
+                _log_duration(f"TR-064 {service} {action}", started)
 
     def _xml(self, url: str) -> ET.Element:
         with self._lock:
-            return get_xml_root(url, timeout=self._timeout, session=self.fc.session)
+            started = time.monotonic()
+            try:
+                return get_xml_root(url, timeout=self._timeout, session=self.fc.session)
+            finally:
+                # The path only: the query carries the session id.
+                _log_duration(f"Download {urlparse(url).path}", started)
 
     def connect(self) -> None:
         """Open the TR-064 connection and verify the credentials. Blocking.
@@ -436,7 +486,8 @@ class FritzBoxPhoneClient:
         credential check; FritzAuthorizationError / FritzSecurityError
         propagate to the caller.
         """
-        self.fc = FritzConnection(
+        started = time.monotonic()
+        self.fc = PhoneConnection(
             address=self._host,
             port=self._port,
             user=self._username,
@@ -444,6 +495,7 @@ class FritzBoxPhoneClient:
             use_tls=self._use_tls,
             timeout=self._timeout,
         )
+        _log_duration("TR-064 Verbindungsaufbau", started)
         try:
             info = self._call(DEVICEINFO_SERVICE, "GetInfo")
         except FritzSecurityError as err:
@@ -1091,6 +1143,10 @@ class FritzBoxPhoneClient:
                 name = self._call(VOIP_SERVICE, "X_AVM-DE_GetPhonePort", NewIndex=index).get(
                     "NewX_AVM-DE_PhoneName"
                 )
+            except OSError:
+                # A box that does not answer at all (timeouts included) would
+                # cost the full timeout for every one of the ports.
+                raise
             except GROUP_ERRORS:
                 continue  # the index range starts at 1 on a real box; gaps are possible
             if name and name not in names:
@@ -1170,6 +1226,8 @@ class FritzBoxPhoneClient:
         phones = Phones()
         try:
             phones.dial_phones = self.get_dial_phones()
+        except OSError:
+            raise  # no answer: keep the last read and try again next poll
         except GROUP_ERRORS as err:
             _LOGGER.debug("Wählhilfe-Telefone nicht lesbar: %s", redact(err))
         try:
