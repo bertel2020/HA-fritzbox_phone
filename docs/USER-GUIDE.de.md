@@ -173,7 +173,7 @@ gespeicherten Zugangsdaten ab, fragt Home Assistant selbst nach neuen
 |--------|----------|-----------|
 | Abfrageintervall | 120 s | Polling-Takt für Telefonbuch/Anrufliste/Anrufbeantworter |
 | Anruflisten-Zeitraum | 7 Tage | wie weit `sensor.*_anrufliste` zurückschaut |
-| Maximale Anzahl Anrufe | 50 | Obergrenze der geladenen Anrufliste |
+| Maximale Anzahl Anrufe | 50 | Obergrenze der geladenen Anrufliste (1 bis 999, 0 = ohne Begrenzung). Große Werte machen das Attribut `calls` sehr groß (bei 999 rund 500 KB), das kann schwache Hardware spürbar belasten |
 | Anrufverlauf auf dem Datenträger behalten | 0 (aus) | Tage (höchstens 365), die der [Anrufverlauf](#anrufverlauf-optional) Anrufe aufbewahrt. **Legt Anrufdaten in `.storage` ab**, 0 löscht sie |
 | Anrufmonitor aktivieren | an | schaltet `sensor.*_anrufmonitor` komplett ab/an |
 | Anrufmonitor-Port | 1012 | CallMonitor-Port |
@@ -182,7 +182,7 @@ gespeicherten Zugangsdaten ab, fragt Home Assistant selbst nach neuen
 | PhoneBlock-Benutzername / -Kennwort | leer | Zugangsdaten eines kostenlosen Accounts auf [phoneblock.net](https://phoneblock.net). Das gespeicherte Kennwort wird nie wieder ins Formular geladen - ein leeres Feld lässt es unverändert |
 | Spam-Schwellwert | 50 % | ab welcher PhoneBlock-Spam-Wahrscheinlichkeit `is_spam` gesetzt wird |
 | Online-Rückwärtssuche (Tellows) aktivieren | aus | schaltet die Namensauflösung unbekannter Nummern über Tellows an/aus, siehe unten |
-| Namen und Rufnummern in der Dashboard-Karte verbergen | aus | die Karte zeigt Punkte statt Namen und Nummern, bis eine Zeile angetippt wird (dann 15 Sekunden lesbar); gedacht für Wandtablets. Reine Anzeige: Sensoren, Logbuch und Automationen behalten die echten Daten. Pro Karte überschreibbar mit der Kartenoption `privacy` (`auto`, `on`, `off`); der Anrufmonitor bleibt unverdeckt |
+| Namen und Rufnummern in der Dashboard-Karte verbergen | aus | die Karte zeigt Punkte statt Namen und Nummern, bis eine Zeile angetippt wird (dann 15 Sekunden lesbar); gedacht für Wandtablets. Reine Anzeige: Sensoren, Logbuch und Automationen behalten die echten Daten. Pro Karte überschreibbar mit der Kartenoption `privacy` (`auto`, `on`, `off`); der Anrufmonitor bleibt unverdeckt, ein aus der Anrufliste übernommener Eintrag (`calls_entity`) wird verdeckt |
 | Telefone ausblenden | keine | Hier gewählte Telefone fehlen in der Auswahl „Telefon für Rückrufe“, im Karten-Dropdown, bei `call_phone` und in `dial_phones`; `dial` mit einem ausgeblendeten Telefon wird abgelehnt. Gedacht für FON-Anschlüsse, an denen nichts angeschlossen ist. Die Liste zeigt, was die Box beim letzten Lesen angeboten hat; das an der Box gewählte Telefon bleibt in der Auswahl sichtbar. Die Mobilteil-Sensoren und die Anrufliste bleiben unberührt |
 
 ## Spam-Erkennung (PhoneBlock)

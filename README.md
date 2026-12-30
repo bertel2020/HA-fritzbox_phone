@@ -85,9 +85,9 @@ Die Integration arbeitet lokal mit der FRITZ!Box (TR-064 und CallMonitor, Port 1
 
 ## Highlights
 
-- **Anrufliste und Anrufbeantworter**: Sensoren und Karte für alle Anrufe und Sprachnachrichten, bei mehreren Rufnummern auch eine Anrufliste je Nummer. Nachrichten lassen sich direkt in der Karte abspielen, als gelesen markieren und löschen; die Aufnahmen werden angemeldet von der Integration gestreamt.
+- **Anrufliste und Anrufbeantworter**: Sensoren und Karte für alle Anrufe und Sprachnachrichten, bei mehreren Rufnummern auch eine Anrufliste je Nummer. Nachrichten lassen sich direkt in der Karte abspielen, als gelesen markieren und löschen; die Aufnahmen werden angemeldet von der Integration gestreamt. Der Zeitraum-Schalter der Karte filtert auch die Liste.
 - **Telefonbuch**: alle Telefonbücher der FRITZ!Box, durchsuchbar, mit VIP-Markierung. Bekannte Anrufer werden mit Namen angezeigt.
-- **Anrufmonitor in Echtzeit**: Klingeln, Gespräch, Wählen und Auflegen als Sensor, Ereignis-Entität und Logbuch-Eintrag. Mehrere gleichzeitige Anrufe werden einzeln verfolgt. Name, Spam-Prüfung und Rückwärtssuche folgen nach der Anzeige und blockieren sie nicht.
+- **Anrufmonitor in Echtzeit**: Klingeln, Gespräch, Wählen und Auflegen als Sensor, Ereignis-Entität und Logbuch-Eintrag. Mehrere gleichzeitige Anrufe werden einzeln verfolgt. Name, Spam-Prüfung und Rückwärtssuche folgen nach der Anzeige und blockieren sie nicht. Antippen der Karte zeigt Details zum Anruf mit Rückruf.
 - **Spam-Erkennung**: Prüfung eingehender Nummern mit PhoneBlock (nur Hashes der Nummer werden gesendet).
 - **Rückwärtssuche**: unbekannte Nummern werden über Tellows aufgelöst.
 - **Ort und Land**: Herkunft einer Nummer wird offline bestimmt, ohne Internetzugriff.

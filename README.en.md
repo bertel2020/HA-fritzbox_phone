@@ -85,9 +85,9 @@ The integration talks to the FRITZ!Box locally (TR-064 and the CallMonitor on po
 
 ## Highlights
 
-- **Call list and answering machine**: sensors and a card for all calls and voice messages, with one call list per own number if the box has several. Messages can be played, marked as read and deleted right in the card; recordings are streamed by the integration behind your Home Assistant login.
+- **Call list and answering machine**: sensors and a card for all calls and voice messages, with one call list per own number if the box has several. Messages can be played, marked as read and deleted right in the card; recordings are streamed by the integration behind your Home Assistant login. The period switch of the card filters the list, too.
 - **Phonebook**: all phonebooks of the box, searchable, with VIP marking. Known callers are shown by name.
-- **Live call monitor**: ringing, talking, dialing and hang-up as a sensor, event entity and logbook entry. Simultaneous calls are tracked separately. Name, spam check and reverse lookup follow after the call is shown and never delay it.
+- **Live call monitor**: ringing, talking, dialing and hang-up as a sensor, event entity and logbook entry. Simultaneous calls are tracked separately. Name, spam check and reverse lookup follow after the call is shown and never delay it. Tapping the card shows the details of the call, with call back.
 - **Spam check**: incoming numbers are checked with PhoneBlock (only hashes of the number are sent).
 - **Reverse lookup**: unknown numbers are resolved through Tellows.
 - **Place and country**: the origin of a number is determined offline.

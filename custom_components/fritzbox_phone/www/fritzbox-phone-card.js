@@ -1009,6 +1009,25 @@ function buildDetails(items) {
   return box;
 }
 
+// The other party of the call the monitor attributes describe. A caller can
+// withhold the number; the own number must never stand in for it.
+function monitorParty(state, attrs) {
+  const outgoing = attrs.type
+    ? attrs.type === "outgoing"
+    : state === "dialing" || (!attrs.from && !!attrs.to);
+  return {
+    outgoing,
+    number: attrs.with || (outgoing ? attrs.to : attrs.from) || "",
+    name: attrs.with_name || (outgoing ? attrs.to_name : attrs.from_name) || null,
+    own: (outgoing ? attrs.from : attrs.to) || "",
+  };
+}
+
+// Whether the monitor knows a call at all, with or without a number.
+function hasMonitorCall(attrs) {
+  return !!(attrs.type || attrs.with || attrs.from || attrs.to || attrs.closed);
+}
+
 function buildNameLine(t, text, isSpam, masked = false) {
   const wrap = document.createElement("div");
   wrap.className = "fb-name-row";
@@ -1272,7 +1291,8 @@ class FritzboxPhoneCard extends HTMLElement {
     const tamCurrent = this._current(tamEntityId, tamStateObj, stale);
     // Only the call monitor uses a linked call list.
     const isMonitor = !!current && this._entityKind(current) === "monitor";
-    const callsCurrent = isMonitor ? this._current(callsEntityId, callsStateObj, stale) : undefined;
+    const needsList = isMonitor && current.state === "idle" && !hasMonitorCall(current.attributes || {});
+    const callsCurrent = needsList ? this._current(callsEntityId, callsStateObj, stale) : undefined;
     this._offline = new Set(
       [
         callsCurrent !== undefined && callsCurrent !== callsStateObj && callsEntityId,
@@ -1436,7 +1456,10 @@ class FritzboxPhoneCard extends HTMLElement {
       if (target) target.focus({ preventScroll: true });
       return;
     }
-    const row = [...this.shadowRoot.querySelectorAll(".fb-row")].find((r) => r.dataset.key === info.key);
+    const row =
+      [...this.shadowRoot.querySelectorAll(".fb-row")].find((r) => r.dataset.key === info.key) ||
+      // The monitor's row is keyed by the number, which changes with the call.
+      (info.key.includes("|cm|") && this.shadowRoot.querySelector(".fb-cm-row"));
     if (!row) return;
     const target = row.querySelector(info.selector) || row.querySelector(".fb-main");
     if (!target) return;
@@ -1783,21 +1806,30 @@ class FritzboxPhoneCard extends HTMLElement {
       // The last DISCONNECT keeps the previous call's context (see
       // callmonitor.py) - "with"/"to"/"from" cover talking->idle, an
       // unanswered outgoing call, and a missed incoming call respectively.
-      const lastNumber = attrs.with || attrs.to || attrs.from;
+      const party = monitorParty(state, attrs);
+      const known = hasMonitorCall(attrs);
       // Without one (e.g. after a restart) a linked call list fills in.
       const listed =
-        !lastNumber && callsStateObj && Array.isArray(callsStateObj.attributes.calls)
+        !known && callsStateObj && Array.isArray(callsStateObj.attributes.calls)
           ? callsStateObj.attributes.calls[0]
           : null;
       if (listed) {
+        // The live call stays readable, an entry of the list does not.
+        this._privacyOn = this._privacyEnabled(callsStateObj);
+        const key = `${stateObj.entity_id}|cm|${callNumber(listed)}`;
+        const masked = this._isMasked(key);
         const nameRow = document.createElement("div");
         nameRow.className = "fb-cm-name-row";
         const nameEl = document.createElement("span");
         nameEl.className = "fb-cm-name";
-        nameEl.textContent = t("last_call", {
-          name: displayName(t, listed.name, listed.reverse_name, callNumber(listed)),
-        });
-        nameRow.appendChild(nameEl);
+        if (masked) {
+          nameRow.appendChild(buildNameLine(t, "", false, true));
+        } else {
+          nameEl.textContent = t("last_call", {
+            name: displayName(t, listed.name, listed.reverse_name, callNumber(listed)),
+          });
+          nameRow.appendChild(nameEl);
+        }
         main.appendChild(nameRow);
         main.appendChild(
           metaLine([formatDatum(listed.date, t), callDurationText(t, listed), { text: listed.device, shrink: true }])
@@ -1806,22 +1838,22 @@ class FritzboxPhoneCard extends HTMLElement {
         const number = dialableNumber(callNumber(listed));
         return this._buildMonitorRow(wrap, {
           entityId: callsStateObj.entity_id,
-          key: `${stateObj.entity_id}|cm|${callNumber(listed)}`,
-          items: callDetails(t, listed),
-          number: listed.is_fax ? "" : number,
+          key,
+          masked,
+          items: masked ? [] : callDetails(t, listed),
+          number: masked || listed.is_fax ? "" : number,
           item: listed,
           outgoing: listed.type === "outgoing",
           dial: true,
         });
       }
-      if (lastNumber) {
-        const lastName = attrs.with_name || attrs.to_name || attrs.from_name;
+      if (known) {
         const nameRow = document.createElement("div");
         nameRow.className = "fb-cm-name-row";
         const nameEl = document.createElement("span");
         nameEl.className = "fb-cm-name";
         nameEl.textContent = t("last_call", {
-          name: displayName(t, lastName, attrs.reverse_name, lastNumber),
+          name: displayName(t, party.name, attrs.reverse_name, party.number),
         });
         nameRow.appendChild(nameEl);
         main.appendChild(nameRow);
@@ -1915,14 +1947,11 @@ class FritzboxPhoneCard extends HTMLElement {
     const t = this._t;
     const state = stateObj.state;
     const attrs = stateObj.attributes || {};
-    const outgoing = attrs.type === "outgoing" || state === "dialing" || (!attrs.from && !!attrs.to);
-    const raw = attrs.with || (outgoing ? attrs.to : attrs.from) || attrs.to || attrs.from || "";
-    const name = attrs.with_name || (outgoing ? attrs.to_name : attrs.from_name) || null;
+    const { outgoing, number: raw, name, own } = monitorParty(state, attrs);
     const item = { ...attrs, name };
     const items = [];
-    if (raw) {
-      items.push([t("d_number"), raw]);
-      const own = outgoing ? attrs.from : attrs.to;
+    if (hasMonitorCall(attrs)) {
+      if (raw) items.push([t("d_number"), raw]);
       const began = attrs.started || attrs.initiated;
       if (state === "idle" && began) items.push([t("d_begin"), formatDateObj(new Date(began), t)]);
       if (state === "idle" && attrs.closed) items.push([t("d_end"), formatDateObj(new Date(attrs.closed), t)]);
@@ -1945,7 +1974,7 @@ class FritzboxPhoneCard extends HTMLElement {
 
   // Makes the monitor tappable: details and buttons for the call it shows,
   // the entity's dialog while there is no call (or with `more-info`).
-  _buildMonitorRow(wrap, { entityId, key, items, number, item, outgoing, dial }) {
+  _buildMonitorRow(wrap, { entityId, key, items, number, item, outgoing, dial, masked }) {
     const row = document.createElement("div");
     row.className = `fb-row fb-cm-row${this._ui.expanded.has(key) ? " is-expanded" : ""}`;
     row.dataset.key = key;
@@ -1957,7 +1986,8 @@ class FritzboxPhoneCard extends HTMLElement {
     live.appendChild(wrap);
     row.appendChild(live);
 
-    if (items.length === 0 || this._config.tap_action === "more-info") {
+    // A hidden entry is uncovered by the first tap, so it has to be a toggle.
+    if (!masked && (items.length === 0 || this._config.tap_action === "more-info")) {
       const open = () =>
         this.dispatchEvent(
           new CustomEvent("hass-more-info", {
@@ -2324,7 +2354,9 @@ class FritzboxPhoneCard extends HTMLElement {
     emptyMsg.style.display = shown === 0 && rows.length > 0 ? "block" : "none";
     // Say which filter is the reason, and offer the way out of the period.
     const byPeriod = inPeriod.length === 0 && ofType.length > 0;
-    emptyMsg.replaceChildren(textSpan(this._t(byPeriod ? "no_period_match" : "no_filter_match")));
+    // "No calls in this period" only if there really are none, of any type.
+    const quiet = byPeriod && rows.every((row) => row.dataset.age === "" || Number(row.dataset.age) >= days);
+    emptyMsg.replaceChildren(textSpan(this._t(quiet ? "no_period_match" : "no_filter_match")));
     if (!byPeriod) return;
     const all = document.createElement("button");
     all.type = "button";

@@ -427,8 +427,8 @@ class _TodaySensor(FritzBoxPhoneEntity, SensorEntity):
     @property
     def _today(self) -> list[CallEntry]:
         # The box prints "07.09.26 16:10". Comparing that text is far cheaper
-        # than parsing every entry: the list can hold 999 of them, and this
-        # runs in the event loop.
+        # than parsing every entry: the list can hold hundreds of them, and
+        # this runs in the event loop.
         today = dt_util.now().strftime("%d.%m.%y ")
         return [call for call in self._source_calls if (call.date or "").startswith(today)]
 

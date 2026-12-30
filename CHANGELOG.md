@@ -15,7 +15,13 @@ Alle nennenswerten Änderungen an dieser Integration werden hier festgehalten.
 - **Karte (Anrufliste und Anrufbeantworter)**
   - Der Zeitraum-Schalter filtert jetzt auch die Liste. Neu ist „Alle“ als Vorauswahl.
   - Die Anzeige „Alles gelesen“ erscheint nicht mehr, wenn nichts neu ist.
-- Die Sensoren „Anrufe heute“, „Gesprächszeit heute“ und „Spam-Anrufe heute“ rechnen bei langen Anruflisten schneller. (#21)
+- **Sensoren**
+  - „Anrufe heute“, „Gesprächszeit heute“ und „Spam-Anrufe heute“ rechnen bei langen Anruflisten schneller. (#21)
+
+### Behoben
+
+- **Karte (Anrufmonitor)**
+  - Nach einem verpassten Anruf nennt die Zeile „Letzter Anruf“ die Nummer des Anrufers statt der eigenen Nummer.
 
 ## 2.9.1 – 2026-12-16
 

@@ -4,7 +4,7 @@ All notable changes to this integration are recorded here.
 
 ## Unreleased
 
-### Added
+### New
 
 - **Card (call monitor)**
   - Tapping expands the details of the call, with call back and, with `show_manage`, "Add to phonebook" and "Block". Without a call it opens the entity.
@@ -15,7 +15,13 @@ All notable changes to this integration are recorded here.
 - **Card (call list and answering machine)**
   - The period switch now filters the list, too. "All" is new and preselected.
   - The "All read" label no longer appears while nothing is new.
-- The "Calls today", "Talk time today" and "Spam calls today" sensors compute faster with long call lists. (#21)
+- **Sensors**
+  - "Calls today", "Talk time today" and "Spam calls today" compute faster with long call lists. (#21)
+
+### Fixed
+
+- **Card (call monitor)**
+  - After a missed call the "Last call" line names the number of the caller instead of your own number.
 
 ## 2.9.1 – 2026-12-16
 

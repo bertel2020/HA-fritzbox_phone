@@ -170,7 +170,7 @@ credentials, Home Assistant itself asks for new ones (reauth):
 |--------|---------|---------|
 | Polling interval | 120 s | Polling cycle for phonebook/call list/answering machine |
 | Call list period | 7 days | how far back `sensor.*_call_list` looks |
-| Maximum number of calls | 50 | upper limit of the loaded call list |
+| Maximum number of calls | 50 | upper limit of the loaded call list (1 to 999, 0 = no limit). Large values make the `calls` attribute very big (about 500 KB at 999), which can be noticeable on weak hardware |
 | Keep call history on disk | 0 (off) | days (at most 365) for which the [call history](#call-history-optional) keeps calls. **Stores call data in `.storage`**, 0 deletes it |
 | Enable call monitor | on | switches `sensor.*_call_monitor` completely off/on |
 | Call monitor port | 1012 | CallMonitor port |
@@ -179,7 +179,7 @@ credentials, Home Assistant itself asks for new ones (reauth):
 | PhoneBlock username / password | empty | credentials of a free account on [phoneblock.net](https://phoneblock.net). The stored password is never loaded back into the form - an empty field leaves it unchanged |
 | Spam threshold | 50 % | the PhoneBlock spam probability from which `is_spam` is set |
 | Enable online reverse lookup (Tellows) | off | switches name resolution of unknown numbers via Tellows on/off, see below |
-| Hide names and numbers in the dashboard card | off | the card shows dots instead of names and numbers until a row is tapped (then readable for 15 seconds); intended for wall tablets. Display only: sensors, logbook and automations keep the real data. Can be overridden per card with the card option `privacy` (`auto`, `on`, `off`); the call monitor stays uncovered |
+| Hide names and numbers in the dashboard card | off | the card shows dots instead of names and numbers until a row is tapped (then readable for 15 seconds); intended for wall tablets. Display only: sensors, logbook and automations keep the real data. Can be overridden per card with the card option `privacy` (`auto`, `on`, `off`); the call monitor stays uncovered, an entry taken from the call list (`calls_entity`) is hidden |
 | Hide phones | none | Phones chosen here are left out of the "Phone for call backs" selection, the card dropdown, `call_phone` and `dial_phones`; `dial` with a hidden phone is rejected. Meant for FON sockets with nothing plugged in. The list shows what the box offered when it was last read; the phone chosen on the box stays visible in the selection. The handset sensors and the call list are not affected |
 
 ## Spam detection (PhoneBlock)

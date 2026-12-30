@@ -1232,6 +1232,66 @@ test("an idle monitor shows the newest call of the linked call list", () => {
   assert.deepEqual(buttons(card), ["Call back"]);
 });
 
+test("a withheld caller never turns the own number into the other party", () => {
+  const { card } = monitorCard("idle", { type: "incoming", from: "", to: "0301111", closed: "2026-01-01T10:00:00" },
+    { show_manage: true, calls_entity: "sensor.calls" },
+    { "sensor.calls": state("sensor.calls", "1", { calls: [call("1", { name: "Anna" })] }) });
+  assert.ok(text(card).includes("Last call: Unknown"));
+  assert.doesNotMatch(text(card), /Anna|Unknown \(0301111\)/);
+  tap(card);
+  assert.deepEqual(buttons(card), []);
+});
+
+test("a withheld caller cannot be saved or blocked while ringing", () => {
+  const { card } = monitorCard("ringing", { type: "incoming", from: "", to: "0301111" }, { show_manage: true });
+  tap(card);
+  assert.deepEqual(buttons(card), []);
+});
+
+test("the headline of a missed call names the caller, not the own number", () => {
+  const { card } = monitorCard("idle", { type: "incoming", from: "030123456", to: "0301111" });
+  assert.equal(root(card).querySelector(".fb-cm-name").textContent, "Last call: Unknown (030123456)");
+});
+
+test("privacy mode hides the call the monitor takes from the call list", () => {
+  const { card } = monitorCard("idle", {}, { calls_entity: "sensor.calls" }, {
+    "sensor.calls": state("sensor.calls", "1", { calls: privateCalls(), privacy_mode: true }),
+  });
+  assert.doesNotMatch(text(card), /Anna|03055512345/);
+  assert.equal(root(card).querySelector(".fb-link-btn"), null);
+  tap(card);
+  assert.match(text(card), /Anna Schmidt/);
+  assert.ok(root(card).querySelector(".fb-link-btn"));
+});
+
+test("a busy monitor does not report the unused call list as lost", () => {
+  const window = load();
+  const list = state("sensor.calls", "1", { calls: [call("1")] });
+  const card = mount(window, { entity: "sensor.cm", calls_entity: "sensor.calls" },
+    makeHass({ "sensor.cm": state("sensor.cm", "idle"), "sensor.calls": list }));
+  card.hass = makeHass({
+    "sensor.cm": state("sensor.cm", "ringing", { type: "incoming", from: "030123456" }),
+    "sensor.calls": state("sensor.calls", "unavailable"),
+  });
+  assert.doesNotMatch(text(card), /Connection to the FRITZ!Box lost/);
+});
+
+test("the empty text does not deny calls the legend has filtered out", () => {
+  const card = statsCard([call(1, { date: avmDate(0) }), call(2, { date: avmDate(3), type: "missed" })]);
+  period(card, "Today").click();
+  root(card).querySelector(".fb-legend-item.fb-in").click();
+  const notice = root(card).querySelector(".fb-filter-empty");
+  assert.ok(notice.textContent.includes("No calls match this selection"));
+  assert.ok(notice.querySelector("button"));
+});
+
+test("the focus stays on the monitor when a new call arrives", () => {
+  const { card } = monitorCard("idle", { type: "incoming", from: "030123456", to: "0301111" });
+  root(card).querySelector(".fb-main").focus();
+  card.hass = makeHass({ "sensor.cm": state("sensor.cm", "ringing", { type: "incoming", from: "040999" }) });
+  assert.ok(root(card).activeElement?.classList.contains("fb-main"));
+});
+
 test("the editor offers the monitor its options", () => {
   const window = load();
   const editor = window.document.createElement("fritzbox-phone-card-editor");
