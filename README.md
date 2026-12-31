@@ -31,7 +31,7 @@
 
 Die Integration arbeitet lokal mit der FRITZ!Box (TR-064 und CallMonitor, Port 1012). Nur die optionalen Dienste PhoneBlock (Spam-Erkennung) und Tellows (Rückwärtssuche) bauen Internetverbindungen auf.
 
-> **Ergänzung:** Für den Rest deiner FRITZ!Box gibt es **[FRITZ!Box Cockpit](https://github.com/bertel2020/HA-fritzbox_network)**: Heimnetz-Geräte, Internet, WLAN, VPN und Diagnose in einem Seitenpanel. Zusammen mit FRITZ!Box Telefon zeigt es dort auch Anrufliste, Anrufbeantworter und Telefonbuch ([mehr dazu](#passt-dazu-fritzbox-cockpit)).
+> **Ergänzung:** Für den Rest deiner FRITZ!Box gibt es **[FRITZ!Box Cockpit](https://github.com/bertel2020/HA-fritzbox_network)**: Heimnetz-Geräte, Internet, WLAN, VPN und Diagnose in einem Seitenpanel. Zusammen mit FRITZ!Box Telefon zeigt es dort auch das Telefon, von der Anrufliste bis zur Rufsperre ([mehr dazu](#passt-dazu-fritzbox-cockpit)).
 
 ## Screenshots
 
@@ -105,7 +105,7 @@ Die Integration arbeitet lokal mit der FRITZ!Box (TR-064 und CallMonitor, Port 1
 
 Telefon ist nur ein Teil deiner FRITZ!Box. **[FRITZ!Box Cockpit](https://github.com/bertel2020/HA-fritzbox_network)** bringt den Rest in Home Assistant: alle Geräte im Heimnetz mit stabilen Entity-IDs (über die MAC-Adresse), Anwesenheit, Internet mit Datenvolumen, WLAN und Gast-WLAN, VPN, Portfreigaben und eine Diagnose, in einem Seitenpanel und in Dashboard-Karten.
 
-Beide Integrationen arbeiten zusammen: Ist FRITZ!Box Telefon eingerichtet, zeigt das Cockpit-Panel auch eine Telefon-Seite mit Anrufliste, Anrufbeantworter und Telefonbuch.
+Beide Integrationen arbeiten zusammen: Ist FRITZ!Box Telefon eingerichtet, zeigt das Cockpit-Panel auch eine Telefon-Seite: Anrufliste, Anrufbeantworter und Telefonbuch zum Bearbeiten, Wählen und Sperren, laufende Anrufe und eine Statistik, dazu Rufumleitungen, Rufnummern, Telefone und die Rufsperre.
 
 <div align="center">
 <table>

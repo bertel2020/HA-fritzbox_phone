@@ -31,7 +31,7 @@ The integration talks to the FRITZ!Box locally (TR-064 and the CallMonitor on po
 
 > The detailed user guide: [docs/USER-GUIDE.en.md](docs/USER-GUIDE.en.md) (also available in [German](docs/USER-GUIDE.de.md)). The card follows the Home Assistant language and is available in English and German.
 
-> **Companion:** For the rest of your FRITZ!Box there is **[FRITZ!Box Cockpit](https://github.com/bertel2020/HA-fritzbox_network)**: home network devices, internet, Wi-Fi, VPN and diagnosis in a side panel. Together with FRITZ!Box Telefon it also shows the call list, answering machine and phone book there ([more](#goes-well-with-fritzbox-cockpit)).
+> **Companion:** For the rest of your FRITZ!Box there is **[FRITZ!Box Cockpit](https://github.com/bertel2020/HA-fritzbox_network)**: home network devices, internet, Wi-Fi, VPN and diagnosis in a side panel. Together with FRITZ!Box Telefon it also shows the phone there, from the call list to call blocking ([more](#goes-well-with-fritzbox-cockpit)).
 
 ## Screenshots
 
@@ -105,7 +105,7 @@ The integration talks to the FRITZ!Box locally (TR-064 and the CallMonitor on po
 
 The phone is only one part of your FRITZ!Box. **[FRITZ!Box Cockpit](https://github.com/bertel2020/HA-fritzbox_network)** brings the rest into Home Assistant: every device on your home network with stable entity ids (by MAC address), presence, internet with data volume, Wi-Fi and guest Wi-Fi, VPN, port forwardings and a diagnosis, in a side panel and dashboard cards.
 
-Both integrations work together: once FRITZ!Box Telefon is set up, the Cockpit panel also shows a phone page with call list, answering machine and phone book.
+Both integrations work together: once FRITZ!Box Telefon is set up, the Cockpit panel also shows a phone page: call list, answering machine and an editable phone book, dialling and blocking, running calls and statistics, plus call diversions, numbers, telephones and the block list.
 
 <div align="center">
 <table>
