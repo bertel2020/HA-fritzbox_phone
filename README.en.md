@@ -116,6 +116,22 @@ Both integrations work together: once FRITZ!Box Telefon is set up, the Cockpit p
     <td colspan="2" align="center"><a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/overview-light.png" alt="FRITZ!Box Cockpit: Overview" width="790"></a></td>
   </tr>
   <tr>
+    <th>Phone</th>
+    <th>Call statistics</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="screenshots-en/cockpit-phone-light.png" alt="FRITZ!Box Cockpit: Phone" width="390"></a></td>
+    <td valign="top"><a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="screenshots-en/cockpit-stats-light.png" alt="FRITZ!Box Cockpit: Call statistics" width="390"></a></td>
+  </tr>
+  <tr>
+    <th>Network: Layers</th>
+    <th>Network: Orbit</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/map-light.png" alt="FRITZ!Box Cockpit: Network: Layers" width="390"></a></td>
+    <td valign="top"><a href="https://github.com/bertel2020/HA-fritzbox_network"><img src="https://raw.githubusercontent.com/bertel2020/HA-fritzbox_network/main/screenshots-en/orbit-light.png" alt="FRITZ!Box Cockpit: Network: Orbit" width="390"></a></td>
+  </tr>
+  <tr>
     <th>Devices</th>
     <th>Box</th>
   </tr>
